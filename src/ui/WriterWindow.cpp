@@ -1717,7 +1717,11 @@ void WriterWindow::placeMarks() {
         QTextCursor c(m_edit->document());
         c.setPosition(std::clamp(m_shownText.documentAt(found[k].from), 0, end));
         // (after its last letter: what comes next in the text may stand elsewhere)
-        c.setPosition(std::clamp(found[k].to > found[k].from ? m_shownText.documentAt(found[k].to - 1) + 1 : m_shownText.documentAt(found[k].from), 0, end), QTextCursor::KeepAnchor);
+        // (what ends with the end of a line ends where the next paragraph begins)
+        const QString& body = m_shownText.body;
+        const int from = found[k].from, to = std::min(found[k].to, int(body.size()));
+        const int until = to <= from ? m_shownText.documentAt(from) : body[to - 1] == QChar(10) ? m_shownText.documentAt(to) : m_shownText.documentAt(to - 1) + 1;
+        c.setPosition(std::clamp(until, 0, end), QTextCursor::KeepAnchor);
         m_marks[k].at = c;
         m_marks[k].put = found[k].put;
         m_marks[k].change = found[k].change;
