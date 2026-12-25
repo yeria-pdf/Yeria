@@ -1,0 +1,24 @@
+The dictionary of Hebrew vowel signs in Yeria
+=============================================
+
+It is a list of words: for each word, the ways it was found with vowel signs, and how many times. It was made by
+tools/niqqud in the source code of Yeria, from these texts:
+
+1. The public domain works of Project Ben-Yehuda, https://benyehuda.org
+   (https://github.com/projectbenyehuda/public_domain_dump). Public domain.
+   With thanks to the volunteers of Project Ben-Yehuda.
+
+2. The Hebrew Bible: the Westminster Leningrad Codex, public domain, as given by the Open Scriptures Hebrew Bible.
+   Original work of the Open Scriptures Hebrew Bible available at https://github.com/openscriptures/morphhb
+   Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+   Changed: the cantillation marks were taken out, and the words were counted.
+
+3. The Hebrew Wiktionary, https://he.wiktionary.org, by its contributors.
+   Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/
+   Changed: only words with vowel signs were taken, and counted.
+
+4. A short list of everyday words that was written for Yeria (tools/niqqud/mine.txt).
+
+The dictionary itself (resources/niqqud.dat and resources/niqqud-near.dat) is given under the
+Creative Commons Attribution-ShareAlike 4.0 International license, and as a part of Yeria under the GNU GPL v3,
+as that license allows (https://creativecommons.org/compatiblelicenses/).

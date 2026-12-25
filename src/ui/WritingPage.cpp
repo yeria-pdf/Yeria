@@ -637,7 +637,7 @@ int WritingPage::thingAt(const QPoint& p) const {
 
 void WritingPage::cleanTyping() {
     const QTextCharFormat f = currentCharFormat();
-    const bool strange = f.objectType() != 0 || f.hasProperty(cp::kCode) || f.hasProperty(cp::kCell) || f.hasProperty(QTextFormat::BackgroundBrush) || f.isAnchor();
+    const bool strange = isUnsure(f) || f.objectType() != 0 || f.hasProperty(cp::kCode) || f.hasProperty(cp::kCell) || f.hasProperty(QTextFormat::BackgroundBrush) || f.isAnchor();
     if (!strange || textCursor().hasSelection()) return;
     cp::Face face = cp::faceOf(f, m_sheet);
     if (f.isAnchor()) {
@@ -1776,6 +1776,15 @@ void WritingPage::wheelEvent(QWheelEvent* e) {
     e->accept();
 }
 
+// is there a word with vowel signs here, or is the row of signs open?
+static bool pointedAt(const QTextCursor& at) {
+    const QString t = at.block().text();
+    const int p = at.position() - at.block().position();
+    for (int i = std::max(0, p - 3); i < std::min(int(t.size()), p + 4); ++i)
+        if (isNiqqud(t[i])) return true;
+    return false;
+}
+
 void WritingPage::contextMenuEvent(QContextMenuEvent* e) {
     QMenu m;
     m.setLayoutDirection(QApplication::layoutDirection());
@@ -1790,6 +1799,7 @@ void WritingPage::contextMenuEvent(QContextMenuEvent* e) {
     } else {
         if (!textCursor().hasSelection()) setTextCursor(cursorForPosition(at));
         addSpellingSuggestions(this, at, &m);
+        if (const QTextCharFormat f = textCursor().charFormat(); isUnsure(f) || pointedAt(textCursor())) addReadings(&m, textCursor());
     }
     auto add = [&](QMenu* to, const char* icon, const QString& text, std::function<void()> run) {
         QAction* a = to->addAction(*icon ? Icons::get(QString::fromLatin1(icon)) : QIcon(), text);

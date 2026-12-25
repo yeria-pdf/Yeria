@@ -285,6 +285,30 @@ Save the document to keep the result.</source>
     </message>
 </context>
 <context>
+    <name>yeria::NiqqudBar</name>
+    <message numerus="yes">
+        <source>%n word(s) got signs.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n have a dotted line, because they have other readings too: the right button gives them.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n were not in the dictionary.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>yeria::OutlinePanel</name>
     <message numerus="yes">
         <source>Delete &quot;%1&quot; and the %n bookmark(s) under it?</source>

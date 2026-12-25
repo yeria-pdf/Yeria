@@ -66,4 +66,7 @@ HE_ONE = {
     "%n thing(s) worth knowing before sending": "דבר אחד שכדאי לדעת לפני השליחה",
     "%n field(s) will be filled in: %1": "שדה אחד יתמלא: %1",
     "%n field(s) were filled in. Look them over; Ctrl+Z takes them back.": "שדה אחד מולא. Ctrl+Z מבטל.",
+    "%n word(s) got signs.": "מילה אחת נוקדה.",
+    "%n have a dotted line, because they have other readings too: the right button gives them.": "אחת מסומנת בקו מנוקד, כי יש לה עוד קריאות: לחיצה ימנית נותנת לבחור.",
+    "%n were not in the dictionary.": "מילה אחת לא נמצאה במילון.",
 }

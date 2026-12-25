@@ -5911,6 +5911,54 @@ Is Ollama installed and running? Or choose Claude.</source>
         <translation>Огласовки</translation>
     </message>
     <message>
+        <source>Put the signs in</source>
+        <translation>Расставить огласовки</translation>
+    </message>
+    <message>
+        <source>Puts vowel signs in the selected words, or in all of them, from a dictionary on this computer. Words with several readings get a dotted line: the right button gives the others</source>
+        <translation>Ставит огласовки в выделенных словах или во всех, по словарю на этом компьютере. Слова с несколькими чтениями получают пунктир: правая кнопка показывает другие</translation>
+    </message>
+    <message>
+        <source>Next to check</source>
+        <translation>Следующее для проверки</translation>
+    </message>
+    <message>
+        <source>The next word with a dotted line, and its readings</source>
+        <translation>Следующее слово с пунктиром и его чтения</translation>
+    </message>
+    <message>
+        <source>There are no words without signs here.</source>
+        <translation>Здесь нет слов без огласовок.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n word(s) got signs.</source>
+        <translation>
+            <numerusform>Слов с огласовками: %n.</numerusform>
+            <numerusform>Слов с огласовками: %n.</numerusform>
+            <numerusform>Слов с огласовками: %n.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n have a dotted line, because they have other readings too: the right button gives them.</source>
+        <translation>
+            <numerusform>С пунктиром: %n — у них есть и другие чтения, их даёт правая кнопка.</numerusform>
+            <numerusform>С пунктиром: %n — у них есть и другие чтения, их даёт правая кнопка.</numerusform>
+            <numerusform>С пунктиром: %n — у них есть и другие чтения, их даёт правая кнопка.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n were not in the dictionary.</source>
+        <translation>
+            <numerusform>Нет в словаре: %n.</numerusform>
+            <numerusform>Нет в словаре: %n.</numerusform>
+            <numerusform>Нет в словаре: %n.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is nothing left to check.</source>
+        <translation>Проверять больше нечего.</translation>
+    </message>
+    <message>
         <source>Without signs</source>
         <translation>Без огласовок</translation>
     </message>
@@ -8116,6 +8164,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Write a document in Yeria</source>
         <translation>Документ пишется в Yeria</translation>
+    </message>
+    <message>
+        <source>Hebrew vowel signs</source>
+        <translation>Огласовки иврита</translation>
+    </message>
+    <message>
+        <source>While writing a document or editing a PDF, a row of signs for the letter at the cursor, and signs for all the words at once, from a dictionary that is on your computer. Where a word has several readings, the right button gives them.</source>
+        <translation>При написании документа и правке PDF: ряд знаков для буквы у курсора и огласовка всех слов сразу, по словарю на вашем компьютере. Если у слова несколько чтений, их даёт правая кнопка.</translation>
     </message>
     <message>
         <source>Check before sending</source>

@@ -1,4 +1,5 @@
 ﻿// Yeria - free, open source PDF editor.
+#include "core/Niqqud.h"
 #include "app/Icons.h"
 #include "app/Settings.h"
 #include "app/ShellIntegration.h"
@@ -117,6 +118,7 @@ int main(int argc, char* argv[]) {
     if (QStyleFactory::keys().contains("windows11", Qt::CaseInsensitive)) app.setStyle(QStyleFactory::create("windows11"));
     else app.setStyle(QStyleFactory::create("Fusion"));
     applyTheme(settings.theme());
+    niqqud::setOwnFile(QFileInfo(settings.raw().fileName()).absolutePath() + QStringLiteral("/niqqud-words.txt"));
     applyUiScale(settings.uiScale());
 
     initPdfium();

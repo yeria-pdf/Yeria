@@ -42,6 +42,7 @@ public:
 
 signals:
     void placed();               // it was moved or stretched
+    void said(const QString& message);
     void finished(bool commit);  // the editor is done (the owner deletes it)
     void boxRequested();         // the paragraph as a box: moved, stretched, turned
     void painterRequested();     // format painter: its look goes to the text clicked next

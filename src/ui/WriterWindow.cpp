@@ -1092,7 +1092,8 @@ void WriterWindow::createBar() {
     m_pointsBar->setObjectName(QStringLiteral("writerVowels"));
     m_pointsBar->setMovable(false);
     auto* signs = new NiqqudBar(m_pointsBar, {[this] { return m_edit->textCursor(); }, [this](const QTextCursor& c) { m_edit->setTextCursor(c); },
-                                              [e = QPointer<WritingPage>(m_edit)](const QList<QTextEdit::ExtraSelection>& marks) { if (e) e->setExtraSelections(marks); }}, true);  // (the page may be gone when the window closes)
+                                              [e = QPointer<WritingPage>(m_edit)](const QList<QTextEdit::ExtraSelection>& marks) { if (e) e->setExtraSelections(marks); },
+                                              [this] { return m_edit->viewport()->mapToGlobal(m_edit->cursorRect().bottomLeft() + QPoint(0, 4)); }, [this](const QString& s) { statusBar()->showMessage(s, 15000); }}, true);  // (the page may be gone when the window closes)
     m_pointsBar->addWidget(signs);
     connect(m_edit, &QTextEdit::cursorPositionChanged, signs, &NiqqudBar::follow);
     m_pointsBar->setVisible(isRtl() && Settings::instance().raw().value("write/vowels", false).toBool());

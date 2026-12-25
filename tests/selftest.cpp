@@ -4,6 +4,7 @@
 #include "core/ComposeDoc.h"
 #include <QTextDocument>
 #include "core/ComposeMarks.h"
+#include "core/Niqqud.h"
 #include "core/PreSend.h"
 #include "core/Drawing.h"
 #include "core/Compose.h"
@@ -2288,6 +2289,21 @@ lang: he
         double v = 0;
         check(drawing::evaluate(QStringLiteral("2*sin(pi/2)+3^2"), 0, &v) && std::abs(v - 11) < 1e-9 && !drawing::evaluate(QStringLiteral("2+*3"), 0, &v), "expressions of graphs");
         check(compose::hebrewNumber(15) == QStringLiteral("טו") && compose::hebrewNumber(344) == QStringLiteral("שמד"), "numbers in Hebrew letters");
+    }
+
+    // ---- vowel signs from the dictionary
+    {
+        check(QFile::exists(QStringLiteral(":/niqqud.dat")), "the dictionary of vowel signs is in the program");
+        bool sure = false;
+        const auto book = niqqud::readings(QStringLiteral("ספר"), &sure);
+        check(book.size() >= 3 && niqqud::same(book.first().word, QStringLiteral("סֵפֶר")) && !sure, QStringLiteral("a word with several readings (%1)").arg(book.size()));
+        const auto egypt = niqqud::readings(QStringLiteral("מצרים"));
+        check(!egypt.isEmpty() && niqqud::same(egypt.first().word, QStringLiteral("מִצְרַיִם")), "and one from the Bible");
+        const auto the = niqqud::readings(QStringLiteral("שהמזכירות"));
+        check(!the.isEmpty() && niqqud::same(the.first().word, QStringLiteral("שֶׁהַמַּזְכִּירוּת")), QStringLiteral("letters before a word get their signs: %1").arg(the.isEmpty() ? QString() : the.first().word));
+        const auto all = niqqud::point(QStringLiteral("ד\"ר כהן אמר לר' משה: שָׁלוֹם, abc 12"));
+        check(all.size() == 3, QStringLiteral("initials and pointed words are left alone (%1)").arg(all.size()));
+        check(niqqud::readings(QStringLiteral("קקקקק")).isEmpty() && niqqud::readings(QString()).isEmpty() && niqqud::readings(QStringLiteral("א")).isEmpty(), "what is not a word gets nothing");
     }
 
     // ---- search in a folder

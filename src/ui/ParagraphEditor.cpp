@@ -76,6 +76,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent* e) override {
         QMenu* m = createStandardContextMenu(e->pos());
         addSpellingSuggestions(this, e->pos(), m);
+        if (std::any_of(toPlainText().cbegin(), toPlainText().cend(), isNiqqud)) addReadings(m, textCursor().hasSelection() ? textCursor() : cursorForPosition(e->pos()));
         if (onMenu) onMenu(m);
         m->exec(e->globalPos());
         delete m;
@@ -450,7 +451,8 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
         lay->addWidget(w);
     // the vowel signs, in a row of their own under the bar
     m_points = new NiqqudBar(bar, {[this] { return m_edit->textCursor(); }, [this](const QTextCursor& c) { m_edit->setTextCursor(c); },
-                                   [this](const QList<QTextEdit::ExtraSelection>& marks) { if (m_edit) m_edit->setExtraSelections(marks); }}, false);
+                                   [this](const QList<QTextEdit::ExtraSelection>& marks) { if (m_edit) m_edit->setExtraSelections(marks); },
+                                   [this] { return m_edit->viewport()->mapToGlobal(m_edit->cursorRect().bottomLeft() + QPoint(0, 4)); }, [this](const QString& s) { emit said(s); }}, false);
     m_points->hide();
     both->addWidget(m_points);
     connect(ed, &QTextEdit::cursorPositionChanged, m_points, &NiqqudBar::follow);

@@ -37,6 +37,9 @@ static QList<Version> releases() {
              {"pencil", WhatsNewDialog::tr("Write a document in Yeria"),
               WhatsNewDialog::tr("A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, "
                                  "formulas and signs. Each document is a tab, beside the home page and the open PDF files.")},
+             {"wand", WhatsNewDialog::tr("Hebrew vowel signs"),
+              WhatsNewDialog::tr("While writing a document or editing a PDF, a row of signs for the letter at the cursor, and signs for all the words at once, from a dictionary that is on your computer. "
+                                 "Where a word has several readings, the right button gives them.")},
              {"circle-check", WhatsNewDialog::tr("Check before sending"),
               WhatsNewDialog::tr("Words under a black box that can still be copied, comments that were left, empty fields, your name in the file: File > Check before "
                                  "sending shows them, and mends them with one click.")},

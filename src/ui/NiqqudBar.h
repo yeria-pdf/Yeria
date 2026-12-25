@@ -9,6 +9,7 @@
 #include <functional>
 
 class QKeyEvent;
+class QMenu;
 
 namespace yeria {
 
@@ -21,6 +22,18 @@ bool niqqudLetter(const QTextCursor& at, int* position, int* length);
 void putNiqqud(QTextCursor& at, char32_t sign);  // (0x05D5 with a sign after it in the row: a whole vav is written)
 void removeNiqqud(QTextCursor& at);              // of the selected words, or of the letter
 
+// ---- signs from the dictionary (core/Niqqud.h)
+struct Pointed {
+    int done = 0, unsure = 0, unknown = 0;
+};
+// The words that are selected, or all of them when `all`; what has signs already stays. One step that can be undone.
+// A word with several readings gets the most frequent and a dotted line under it, until the person chooses
+Pointed pointWords(const QTextCursor& at, bool all);
+// The readings of the word at the cursor, at the top of a menu; false: there is nothing to choose
+bool addReadings(QMenu* m, const QTextCursor& at);
+bool nextUnsure(QTextCursor& at);  // the next word with a dotted line is selected
+bool isUnsure(const QTextCharFormat& f);
+
 class NiqqudBar : public QWidget {
     Q_OBJECT
 public:
@@ -28,6 +41,8 @@ public:
         std::function<QTextCursor()> cursor;
         std::function<void(const QTextCursor&)> setCursor;
         std::function<void(const QList<QTextEdit::ExtraSelection>&)> mark;
+        std::function<QPoint()> below;                // the cursor, on the screen
+        std::function<void(const QString&)> say;      // to the person
     };
     NiqqudBar(QWidget* parent, Editor editor, bool names);
     void follow();  // the cursor moved: another letter is marked
@@ -37,6 +52,9 @@ protected:
     void hideEvent(QHideEvent* e) override;
 
 private:
+    void pointAll();
+    void toNextUnsure();
+    void learnWords();  // what the person pointed and the dictionary does not have
     Editor m_editor;
 };
 

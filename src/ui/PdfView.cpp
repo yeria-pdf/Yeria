@@ -1748,6 +1748,7 @@ void PdfView::beginTextEdit(const textedit::Paragraph& para) {
     m_textEditor = ed;
     colourEditors();
     connect(ed, &ParagraphEditor::finished, this, [this](bool commit) { endTextEdit(commit); });
+    connect(ed, &ParagraphEditor::said, this, &PdfView::statusMessage);
     connect(ed, &ParagraphEditor::placed, viewport(), qOverload<>(&QWidget::update));
     viewport()->update();
     connect(ed, &ParagraphEditor::painterRequested, this, [this] {
