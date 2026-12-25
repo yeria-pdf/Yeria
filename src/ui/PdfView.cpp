@@ -1743,8 +1743,9 @@ void PdfView::colourEditors() {
 
 void PdfView::beginTextEdit(const textedit::Paragraph& para) {
     m_editPara = para;
+    m_editPara.room = textedit::roomFor(*m_doc, para);
     auto* ed = new ParagraphEditor(
-        viewport(), para, [this, page = para.page()](const QRectF& r) { return toViewport(page, r); }, [this] { return pxPerPt(); }, this);
+        viewport(), m_editPara, [this, page = para.page()](const QRectF& r) { return toViewport(page, r); }, [this] { return pxPerPt(); }, this);
     m_textEditor = ed;
     colourEditors();
     connect(ed, &ParagraphEditor::finished, this, [this](bool commit) { endTextEdit(commit); });

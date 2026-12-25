@@ -1167,7 +1167,7 @@ int PdfDocument::annotationAt(int page, QPointF v) const {
     for (int i = list.size() - 1; i >= 0; --i) {
         const auto& a = list[i];
         if (a.subtype == FPDF_ANNOT_LINK || a.subtype == FPDF_ANNOT_WIDGET || a.subtype == FPDF_ANNOT_POPUP) continue;
-        if (!a.stateModel.isEmpty() || !a.rect.adjusted(-2, -2, 2, 2).contains(v)) continue;
+        if (!a.stateModel.isEmpty() || !a.rect.adjusted(-3, -3, 3, 3).contains(v)) continue;
         int top = a.index;  // the comment that a reply or a part of a group belongs to
         for (int guard = 0; guard < 50; ++guard) {
             const auto it = std::find_if(list.begin(), list.end(), [&](const AnnotInfo& x) { return x.index == top; });

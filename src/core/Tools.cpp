@@ -96,9 +96,10 @@ QRectF layerOwnRect(const QString& layer, const QRectF& bound) {
 }
 
 bool layerContains(const QString& layer, const QRectF& bound, QPointF pos) {
-    const double rot = layerRotation(layer);
-    if (std::abs(rot) < 0.01) return bound.contains(pos);
-    const QRectF own = layerOwnRect(layer, bound);
+    // (a little around it too: a rectangle is taken by its line, and half of the line is outside)
+    const double rot = layerRotation(layer), around = 3;
+    if (std::abs(rot) < 0.01) return bound.adjusted(-around, -around, around, around).contains(pos);
+    const QRectF own = layerOwnRect(layer, bound).adjusted(-around, -around, around, around);
     QTransform t;
     t.translate(own.center().x(), own.center().y());
     t.rotate(rot);
@@ -224,9 +225,7 @@ int turnLayer(PdfDocument& doc, int page, int index, double degrees) {
 
 bool decodeTextStyle(const QString& data, TextStyle* st) {
     const QJsonObject o = QJsonDocument::fromJson(data.toUtf8()).object();
-    if (o.isEmpty() || o.value(QStringLiteral("kind")).toString() == QLatin1String("image") ||
-        o.value(QStringLiteral("kind")).toString() == QLatin1String("line"))
-        return false;
+    if (o.isEmpty() || !isTextLayer(data)) return false;  // (a picture, a line, a rectangle)
     st->font.fromString(o.value(QStringLiteral("font")).toString());
     st->color = QColor::fromString(o.value(QStringLiteral("color")).toString());
     st->background = QColor::fromString(o.value(QStringLiteral("background")).toString());
@@ -389,7 +388,7 @@ QSizeF textBoxSize(const QString& text, const TextStyle& st, double width) {
     f.setHintingPreference(QFont::PreferNoHinting);
     const QFontMetricsF fm(f);
     const double scale = 72.0 / fm.fontDpi() / 10.0;  // measured pixels -> points
-    const int flags = Qt::TextWordWrap;
+    const int flags = Qt::TextWordWrap | Qt::TextWrapAnywhere;  // (as it is drawn: a word longer than the box goes on in the next line)
     QRectF r;
     if (width > 0) r = fm.boundingRect(QRectF(0, 0, (width - 4) / scale, 1e7), flags, text);
     else r = fm.boundingRect(QRectF(0, 0, 1e7, 1e7), 0, text);

@@ -80,6 +80,13 @@ TextBoxEditor::TextBoxEditor(QWidget* viewport, int page, int replaceIndex, cons
         m_original = box;
         m_width = box.width();
         m_anchor = box.topLeft();
+        // words that stood in one line (a box that was not wrapped): more of them make the box longer, not cut or broken
+        if (!text.isEmpty() && std::abs(m_style.rotation) < 0.01 && tools::textBoxSize(text, m_style).width() <= box.width() + 1) {
+            m_least = box.width();
+            m_width = 0;
+            m_rtlAnchor = rtl;
+            if (rtl) m_anchor = box.topRight();
+        }
     }
 
     auto* edit = new BoxEdit(viewport);
@@ -106,9 +113,10 @@ TextBoxEditor::TextBoxEditor(QWidget* viewport, int page, int replaceIndex, cons
             if (!t.isEmpty()) {
                 const bool rtl = tools::textDirection(m_style, t) == Qt::RightToLeft;
                 if (rtl != m_rtlAnchor) {
+                    // (the first letter: from the place that was clicked, to its own side)
                     const QRectF r = boxRect();
                     m_rtlAnchor = rtl;
-                    m_anchor = rtl ? QPointF(r.right(), r.top()) : r.topLeft();
+                    if (t.size() > 1) m_anchor = rtl ? QPointF(r.right(), r.top()) : r.topLeft();
                 }
             }
         }
@@ -329,7 +337,7 @@ QRectF TextBoxEditor::boxRect() const {
         // grows with the text up to the edge of the page, then wraps
         const double room = std::max(60.0, m_rtlAnchor ? m_anchor.x() - 8 : m_pageSize.width() - m_anchor.x() - 8);
         size = tools::textBoxSize(t, m_style);
-        size.setWidth(std::max(size.width(), 40.0));
+        size.setWidth(std::max({size.width(), 40.0, m_least}));
         if (size.width() > room) size = tools::textBoxSize(t, m_style, room);
     }
     if (!m_original.isNull()) size.setHeight(std::max(size.height(), 8.0));

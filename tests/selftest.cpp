@@ -2325,6 +2325,54 @@ lang: he
         }
     }
 
+    // ---- a word longer than its text box: the box is as high as what is drawn
+    {
+        tools::TextStyle ts;
+        ts.font = QFont(QStringLiteral("Arial"), 13);
+        const double one = tools::textBoxSize(QStringLiteral("a"), ts, 40).height();
+        check(tools::textBoxSize(QStringLiteral("XYhelloXYhello"), ts, 40).height() > one * 1.5, "a long word in a narrow text box has its second line");
+    }
+
+    // ---- a word more in an item of a list: the item grows to the edge of the text, the numbers and the other items stay as they were
+    {
+        const auto made = compose::write(QStringLiteral("---\nlang: he\nsize: 12\n---\n") + QStringLiteral("זו פסקה ארוכה שממלאת את כל רוחב הדף כדי שיהיה ברור עד איפה הטקסט מגיע. ").repeated(3) +
+                                             QStringLiteral("\n\n1. פריט ראשון\n2. בחירת קבלן\n3. סיום\n\nסוף המכתב."), {});
+        PdfDocument::OpenStatus st;
+        auto d = PdfDocument::fromData(made.pdf, {}, &st);
+        const auto hit = d ? d->search(QStringLiteral("קבלן"), false, false) : QVector<SearchHit>();
+        auto para = hit.isEmpty() ? textedit::Paragraph() : textedit::paragraphAt(*d, 0, hit.first().rects.first().center());
+        const auto was = textedit::formatOf(para);
+        check(para.list && para.lines.size() == 3 && !was.runs.isEmpty() && !was.bold && textedit::roomFor(*d, para) > para.viewRect.width() * 2, QStringLiteral("a list is known, its numbers apart from its words (%1 runs)").arg(was.runs.size()));
+        const auto r = textedit::replaceParagraph(*d, para, QString(para.text).replace(QStringLiteral("קבלן"), QStringLiteral("קבלן מתוך שלוש הצעות")));
+        const auto again = d->search(QStringLiteral("הצעות"), false, false);
+        const auto now = again.isEmpty() ? textedit::Paragraph() : textedit::paragraphAt(*d, 0, again.first().rects.first().center());
+        const auto is = textedit::formatOf(now);
+        // one item more: what is under the list goes down, and one step back takes all of it back
+        const auto endOf = [&] { const auto h = d->search(QStringLiteral("סוף המכתב"), false, false); return h.isEmpty() ? -1.0 : h.first().rects.first().top(); };
+        const double before = endOf();
+        textedit::replaceParagraph(*d, now, now.text + QStringLiteral("\n4. ועוד אחד"));
+        const double after = endOf();
+        const auto last = d->search(QStringLiteral("ועוד אחד"), false, false);
+        check(before > 0 && after > before + 8 && !last.isEmpty() && last.first().rects.first().bottom() < after + 1, QStringLiteral("a new item pushes down what is under the list (%1 to %2)").arg(before).arg(after));
+        d->undo();
+        check(std::abs(endOf() - before) < 0.1 && d->search(QStringLiteral("ועוד אחד"), false, false).isEmpty(), "and one step back undoes it");
+        check(r != textedit::EditResult::Failed && now.lines.size() == 3 && is.runs.size() == was.runs.size() && is.color == was.color && !is.bold, QStringLiteral("an item of a list grows in its line, and nothing else changes (%1 lines, %2 runs)").arg(now.lines.size()).arg(is.runs.size()));
+    }
+
+    // ---- a rectangle is not a text box, and it is taken by its line
+    {
+        auto d = PdfDocument::createEmpty();
+        d->insertBlankPage(0, QSizeF(300, 300));
+        tools::ShapeStyle ss;
+        ss.stroke = Qt::red;
+        ss.width = 2;
+        tools::addShapeLayer(*d, 0, QRectF(50, 50, 100, 60), ss);
+        const auto list = d->annotations(0);
+        tools::TextStyle ts;
+        check(list.size() == 1 && !tools::decodeTextStyle(list.value(0).layer, &ts) && tools::layerContains(list.value(0).layer, list.value(0).rect, QPointF(49, 80)),
+              "a rectangle is a shape, and its line can be taken");
+    }
+
     // ---- a paragraph that is even on both sides, its first line further in: opened for editing it looks as on the page
     {
         const auto made = compose::write(QStringLiteral("---\nlang: he\nsize: 12\njustify: yes\nindent: 5\n---\n") + QStringLiteral("מילים רבות נכתבות כאן זו אחר זו כדי שהפסקה תמלא כמה שורות שלמות ").repeated(6).trimmed() + '.', {});

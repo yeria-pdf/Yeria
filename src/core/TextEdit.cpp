@@ -21,6 +21,7 @@
 #include <memory>
 #include <QTextOption>
 
+#include <fpdf_annot.h>
 #include <fpdf_edit.h>
 #include <fpdf_ppo.h>
 #include <fpdf_text.h>
@@ -483,6 +484,19 @@ TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont) {
             line.wordObjects = drawnBy;
         }
     }
+    // the look of the line is that of most of it, not of the piece that was clicked
+    const TextObj* main = &h;
+    {
+        QHash<QPair<FPDF_FONT, unsigned>, double> wide;
+        double most = -1;
+        for (int i = first; i <= last; ++i) wide[{same[i]->font, same[i]->rgba}] += same[i]->pdf.width();
+        for (int i = first; i <= last; ++i)
+            if (const double w = wide.value({same[i]->font, same[i]->rgba}); w > most + 0.01) {
+                most = w;
+                main = same[i];
+            }
+    }
+    auto colorOf = [](const TextObj& t) { return QColor(int(t.rgba >> 24), int((t.rgba >> 16) & 255), int((t.rgba >> 8) & 255)); };
     line.page = page;
     line.rtl = visualLineIsRtl(visual);
     if (!line.rtl) {  // "I - final current": a Hebrew line that begins, at the right, with a sign
@@ -500,9 +514,9 @@ TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont) {
     line.viewRect = g.toView(pdfRect);
     line.baselineY = g.toView(QPointF(h.m.e, h.m.f)).y();
     line.fontSize = h.size;
-    line.color = QColor(int(h.rgba >> 24), int((h.rgba >> 16) & 255), int((h.rgba >> 8) & 255));
-    line.fontFamily = fontFamily(h.font);
-    const int flags = FPDFFont_GetFlags(h.font);
+    line.color = colorOf(*main);
+    line.fontFamily = fontFamily(main->font);
+    const int flags = FPDFFont_GetFlags(main->font);
     line.serif = flags & (1 << 1);
     line.italic = flags & (1 << 6);
     auto isBold = [](FPDF_FONT f) {
@@ -522,6 +536,12 @@ TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont) {
         if (isBold(same[i]->font)) boldWidth += same[i]->pdf.width();
     }
     line.bold = allWidth > 0 ? boldWidth > allWidth / 2 : isBold(h.font);
+    for (const auto& from : std::as_const(line.wordObjects)) {
+        TextLine::Look look{line.color, line.bold, line.italic};
+        for (int i = first; i <= last; ++i)
+            if (!from.isEmpty() && same[i]->index == from.first()) look = {colorOf(*same[i]), isBold(same[i]->font), bool(FPDFFont_GetFlags(same[i]->font) & (1 << 6))};
+        line.wordLooks << look;
+    }
     return line;
 }
 
@@ -1746,6 +1766,10 @@ Paragraph paragraphAtImpl(PdfDocument& doc, int page, QPointF viewPos, bool with
                 const TextLine& upper = dir < 0 ? n : cur;
                 const TextLine& lower = dir < 0 ? cur : n;
                 if (endsPara(upper) || item.match(lower.text).hasMatch()) break;
+                // after an item of a list, a line that begins further out than its number: the text goes on after the list
+                if (item.match(upper.text).hasMatch() &&
+                    (first.rtl ? lower.viewRect.right() - upper.viewRect.right() : upper.viewRect.left() - lower.viewRect.left()) > size * 0.3)
+                    break;
                 // a sentence ended, and the next line begins further in: another paragraph, or an item whose number stands apart
                 const QString said = upper.text.trimmed();
                 const double in = first.rtl ? upper.viewRect.right() - lower.viewRect.right() : lower.viewRect.left() - upper.viewRect.left();
@@ -1989,6 +2013,96 @@ QVector<QPair<int, int>> smallBeside(FPDF_PAGE p, FPDF_TEXTPAGE tp, const TextLi
     return out;
 }
 
+// What has to go down to make place for a paragraph that grew by `by` points, as in a word processor: what stands
+// under it, as far as the first empty space that is large enough. Nothing, when it cannot be done well: text
+// beside it (columns, a table), no space left on the page, a mark that is fixed to its words.
+struct Push {
+    QVector<int> objects;
+    QVector<QPair<int, QRectF>> notes;  // links, fields and the like: where they go
+    double by = 0;
+};
+Push pushDown(PdfDocument& doc, const Paragraph& para, double by) {
+    const double size = para.lines.first().fontSize;
+    if (by < size * 0.3 || doc.isOpen(para.page())) return {};
+    const double bottom = para.lines.last().baselineY + size * 0.25;
+    struct Thing {
+        QRectF r;
+        int object, note;
+    };
+    QVector<Thing> under;
+    double tall = 0;
+    {
+        YERIA_PDFIUM_LOCK;
+        auto core = doc.core();
+        FPDF_PAGE p = core->page(para.page());
+        FPDF_TEXTPAGE tp = core->textPage(para.page());
+        if (!p || !tp) return {};
+        const PageGeom g = core->geom(para.page());
+        tall = doc.pageSize(para.page()).height();
+        QSet<int> own;
+        for (const TextLine& l : para.lines) {
+            for (int o : l.objects + l.underlines) own.insert(o);
+            for (const auto& x : smallBeside(p, tp, l)) own.insert(x.first);
+        }
+        const int n = FPDFPage_CountObjects(p);
+        for (int i = 0; i < n; ++i) {
+            if (own.contains(i)) continue;
+            FPDF_PAGEOBJECT o = FPDFPage_GetObject(p, i);
+            float l, b, r, t;
+            if (!o || !FPDFPageObj_GetBounds(o, &l, &b, &r, &t)) continue;
+            const QRectF v = g.toView(QRectF(QPointF(l, b), QPointF(r, t)).normalized()).normalized();
+            if (v.height() > tall * 0.6) continue;  // a frame or a colour of the whole page
+            const bool text = FPDFPageObj_GetType(o) == FPDF_PAGEOBJ_TEXT;
+            if (text && objText(o, tp).trimmed().isEmpty()) continue;
+            if (v.top() >= bottom - size * 0.45 && v.center().y() > bottom) {
+                under.push_back({v, i, -1});
+                continue;
+            }
+            if (v.bottom() < para.viewRect.top() + size * 0.3) continue;
+            if (text || v.bottom() > bottom + size * 0.3) return {};  // beside it, or around it
+        }
+    }
+    for (const AnnotInfo& a : doc.annotations(para.page()))
+        if (a.subtype != FPDF_ANNOT_POPUP && a.rect.center().y() > bottom) under.push_back({a.rect, -1, a.index});
+    if (under.isEmpty()) return {};
+    std::sort(under.begin(), under.end(), [](const Thing& a, const Thing& b) { return a.r.top() < b.r.top(); });
+    if (under.first().r.top() > bottom + by + size * 1.2) return {};  // there is place
+    Push out;
+    double reach = under.first().r.bottom();
+    bool space = false;
+    int k = 0;
+    for (; k < under.size(); ++k) {
+        if (under[k].r.top() - reach >= by + size * 0.8) {
+            space = true;
+            break;
+        }
+        reach = std::max(reach, under[k].r.bottom());
+    }
+    if (!space && reach + by > tall - 24) return {};
+    for (int i = 0; i < k; ++i) {
+        if (under[i].object >= 0) {
+            out.objects << under[i].object;
+            continue;
+        }
+        for (const AnnotInfo& a : doc.annotations(para.page()))
+            if (a.index == under[i].note) {
+                const int s = a.subtype;
+                if (s == FPDF_ANNOT_HIGHLIGHT || s == FPDF_ANNOT_UNDERLINE || s == FPDF_ANNOT_STRIKEOUT || s == FPDF_ANNOT_SQUIGGLY || s == FPDF_ANNOT_INK || s == FPDF_ANNOT_CARET) return {};
+                out.notes.push_back({a.index, a.rect.translated(0, by)});
+            }
+    }
+    out.by = by;
+    return out;
+}
+void moveNotes(PdfDocument& doc, int page, const Push& push) {
+    for (const auto& [index, rect] : push.notes) doc.setAnnotationRect(page, index, rect);
+}
+struct OneUndo {  // several changes, one step back
+    PdfDocument& doc;
+    OneUndo(PdfDocument& d, const QString& label) : doc(d) { doc.beginUndoGroup(label); }
+    ~OneUndo() { doc.endUndoGroup(); }
+};
+
 // A paragraph whose words changed, wrapped anew in the fonts that the document itself has: words that stay are
 // moved as they are, new ones are written with the font of the paragraph, and only a word with a letter that no
 // font of the paragraph has is set in a similar one. Failed: nothing was changed.
@@ -2208,7 +2322,8 @@ EditResult wrapInOwnFonts(PdfDocument& doc, const Paragraph& para, const QString
     if (nl > 1) step = (para.lines.last().baselineY - para.lines.first().baselineY) / (nl - 1);
 
     // ---- on the page
-    doc.checkpoint(tr("Edit text"));
+    const Push push = pushDown(doc, para, (int(rows.size()) - nl) * step);
+    const OneUndo undo(doc, tr("Edit text"));
     PageEdit edit(doc, page);
     FPDF_PAGE pg = edit.page();
     QVector<FPDF_PAGEOBJECT> made;
@@ -2223,6 +2338,7 @@ EditResult wrapInOwnFonts(PdfDocument& doc, const Paragraph& para, const QString
     };
     QVector<Similar> others;
     QSet<int> stays;
+    for (int o : push.objects) moves.push_back({FPDFPage_GetObject(pg, o), 0, g.toPdf(QPointF(0, push.by)).y() - g.toPdf(QPointF(0, 0)).y()});
     for (int k = 0; k < rows.size(); ++k) {
         const Row& row = rows[k];
         const qsizetype firstMade = made.size();
@@ -2293,6 +2409,7 @@ EditResult wrapInOwnFonts(PdfDocument& doc, const Paragraph& para, const QString
         const double x = g.toView(QPointF(w.x, 0)).x();
         placeTypeset(doc, page, typesetItem(page, {w.word}, similar, similarSize, para.lines.first().color, para.rtl, x - 1, w.width + 2, w.y, 0, Qt::AlignLeft), {}, w.word);
     }
+    moveNotes(doc, page, push);
     doc.notifyPageChanged(page);
     return others.isEmpty() ? EditResult::SameFont : EditResult::NewFont;
 }
@@ -2314,7 +2431,9 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     // the change is inside one line (a letter, a number, a word): only that line is rewritten, in
     // the document's own font where it has the letters, the other lines are not touched (as in
     // Acrobat); a change across lines, or a line grown past the paragraph, re-wraps the paragraph
-    if (!para.list) {
+    Paragraph with = para;
+    if (with.room <= 0) with.room = roomFor(doc, para);
+    {
         int at = 0;
         for (const TextLine& l : para.lines) {
             const int start = int(old.indexOf(l.text, at));
@@ -2329,7 +2448,8 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
             const QFontMetricsF fm = pointMetrics(similarFont(l), l.fontSize);
             // the line's new width, by how much the similar font says it grows
             const double grows = fm.horizontalAdvance(changed) / std::max(1.0, fm.horizontalAdvance(l.text));
-            if (l.viewRect.width() * grows > para.viewRect.width() + l.fontSize) break;
+            const bool ends = end >= old.size() || old[end] == '\n';
+            if (l.viewRect.width() * grows > (ends && with.room > 0 ? with.room : para.viewRect.width() + l.fontSize)) break;
             return replaceLine(doc, l, changed);
         }
     }
@@ -2343,7 +2463,27 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     if (const EditResult own = wrapInOwnFonts(doc, para, nw); own != EditResult::Failed) return own;
     // a formula among the words cannot be set in a similar font: better no change than a spoiled formula
     if (std::any_of(nw.cbegin(), nw.cend(), [](QChar c) { return c.isSurrogate(); })) return EditResult::Failed;
-    return replaceParagraph(doc, para, nw, f);
+    return replaceParagraph(doc, with, nw, f);
+}
+
+double roomFor(PdfDocument& doc, const Paragraph& para) {
+    if (para.lines.size() < 2 || para.centered || para.justified) return 0;
+    if (!para.list && para.text.count('\n') != para.lines.size() - 1) return 0;
+    const double size = para.lines.first().fontSize;
+    const QRectF v = para.viewRect;
+    const bool right = para.alignRight;
+    // the widest line that begins at the same edge
+    double room = v.width();
+    const QVector<layout::Line> all = layout::pageLines(doc, para.page());
+    for (const layout::Line& l : all)
+        if (std::abs(right ? l.rect.right() - v.right() : l.rect.left() - v.left()) < size * 1.5) room = std::max(room, right ? v.right() - l.rect.left() : l.rect.right() - v.left());
+    // what stands beside it
+    for (const layout::Line& l : all) {
+        if (l.rect.bottom() < v.top() || l.rect.top() > v.bottom()) continue;
+        if (right && l.rect.right() < v.left()) room = std::min(room, v.right() - l.rect.right() - size);
+        if (!right && l.rect.left() > v.right()) room = std::min(room, l.rect.left() - size - v.left());
+    }
+    return std::max(room, v.width());
 }
 
 // ===================================================================== find and replace
@@ -2529,17 +2669,34 @@ ParagraphFormat formatOf(const Paragraph& para) {
         const int len = int(l.text.size());
         const bool under = !l.underlines.isEmpty() && !allUnder;
         const bool otherSize = std::abs(l.fontSize - first.fontSize) > 0.3;
-        if (under || otherSize || l.bold != first.bold || l.italic != first.italic || (l.color.isValid() && l.color != f.color)) {
+        auto run = [&](int from, int length, const TextLine::Look& k) {
+            if (length <= 0 || !(under || otherSize || k.bold != first.bold || k.italic != first.italic || (k.color.isValid() && k.color != f.color))) return;
             TextRun r;
-            r.start = at;
-            r.length = len;
+            r.start = from;
+            r.length = length;
             r.size = otherSize ? l.fontSize : 0;
-            r.bold = l.bold;
-            r.italic = l.italic;
+            r.bold = k.bold;
+            r.italic = k.italic;
             r.underline = under || allUnder;
-            if (l.color.isValid() && l.color != f.color) r.color = l.color;
+            if (k.color.isValid() && k.color != f.color) r.color = k.color;
             f.runs << r;
+        };
+        // words that look different from their line: a piece of its own each, without the space after it
+        const TextLine::Look usual{l.color, l.bold, l.italic};
+        const QStringList logical = l.text.split(' '), visual = logicalToVisual(l.text, l.rtl).split(' ', Qt::SkipEmptyParts);
+        int from = at, word = at;
+        if (!logical.contains(QString()) && visual.size() == l.wordLooks.size() &&
+            std::any_of(l.wordLooks.begin(), l.wordLooks.end(), [&](const auto& k) { return !(k == usual); })) {
+            const QVector<int> places = drawnPlaces(logical, visual, l.rtl);
+            for (int i = 0; i < logical.size(); word += int(logical[i].size()) + 1, ++i) {
+                const TextLine::Look k = places[i] >= 0 ? l.wordLooks[places[i]] : usual;
+                if (k == usual) continue;
+                run(from, word - from, usual);
+                run(word, int(logical[i].size()), k);
+                from = word + int(logical[i].size());
+            }
         }
+        run(from, at + len - from, usual);
         at += len + 1;
     }
     return f;
@@ -2585,6 +2742,11 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     // one line stays one line (it grows from its reading side); a paragraph wraps at its width
     bool oneLine = para.lines.size() == 1 && !text.contains('\n') && (f.width <= 0 || std::abs(f.width - para.viewRect.width()) < 0.5);
     double width = f.width > 0 ? f.width : para.viewRect.width();
+    if (!oneLine && !f.fit && para.room > width && std::abs(width - para.viewRect.width()) < 0.5) {  // (lines that end on purpose grow with their words)
+        RichSpec t = spec;
+        t.width = para.room;
+        width = std::clamp(layoutRich(t, &pointsDevice()).naturalWidth + 2, width, para.room);
+    }
     // a longer text (a translation) keeps to the paragraph's place: smaller letters, and a line that
     // still does not fit wraps
     if (f.fit) {
@@ -2632,7 +2794,18 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     if (middle) left = para.viewRect.center().x() - spec.width / 2 - 1;
     left += f.offset.x();
     const double baseline = first.baselineY + f.offset.y();
-    doc.checkpoint(QCoreApplication::translate("TextEdit", "Format text"));
+    // more lines than before: what is under them goes down
+    Push push;
+    if (!text.isEmpty() && !f.fit && !f.keepOld && f.offset.isNull()) {
+        RichSpec was = spec;
+        was.text = para.text;
+        was.f = formatOf(para);
+        if (para.lines.size() == 1) was.width = 0;
+        push = pushDown(doc, para, layoutRich(spec, &pointsDevice()).bottom - layoutRich(was, &pointsDevice()).bottom);
+    }
+    const OneUndo undo(doc, QCoreApplication::translate("TextEdit", "Format text"));
+    if (!push.objects.isEmpty()) doc.transformPageObjects(para.page(), push.objects, QTransform::fromTranslate(0, push.by), {});
+    moveNotes(doc, para.page(), push);
     if (text.isEmpty()) {
         YERIA_PDFIUM_LOCK;
         PageEdit edit(doc, para.page());

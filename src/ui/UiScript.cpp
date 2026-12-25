@@ -26,6 +26,7 @@
 #include <QTextEdit>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QThread>
 #include <QTimer>
 #include <QWheelEvent>
 #include <QContextMenuEvent>
@@ -68,6 +69,7 @@ private:
     QWidget* front() const { return m_writer ? static_cast<QWidget*>(m_writer) : m_w; }
     QStringList m_lines;
     int m_at = 0;
+    bool m_held = false;
     QPoint m_handOn;
     QFile m_log;
     QMetaObject::Connection m_status;
@@ -100,10 +102,25 @@ private:
     }
     void mouse(QEvent::Type t, QPoint at, Qt::KeyboardModifiers mods) {
         QWidget* vp = view()->viewport();
-        QMouseEvent e(t, at, vp->mapToGlobal(at), Qt::LeftButton, t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, mods);
-        QApplication::sendEvent(vp, &e);
+        real(vp, vp->mapToGlobal(at), t, m_held, mods);
+        if (t == QEvent::MouseButtonPress || t == QEvent::MouseButtonDblClick) m_held = true;
+        if (t == QEvent::MouseButtonRelease) m_held = false;
     }
-    QWidget* keyTarget() const {
+    // The mouse as Windows gives it, to the window: what is under it gets it, and the focus moves as in a real click
+    // (sent straight to a widget, a click that closes what it should not looks as if it worked).
+    static void real(QWidget* on, QPoint global, QEvent::Type t, bool held, Qt::KeyboardModifiers mods = Qt::NoModifier) {
+        using W = QWindowSystemInterface;
+        QWindow* win = on->window()->windowHandle();
+        if (!win) return;
+        const QPointF in = win->mapFromGlobal(global);
+        const Qt::MouseButton left = Qt::LeftButton, none = Qt::NoButton;
+        if (t == QEvent::MouseMove) W::handleMouseEvent(win, in, global, held ? left : none, none, QEvent::MouseMove, mods);
+        if (t == QEvent::MouseButtonPress) W::handleMouseEvent(win, in, global, left, left, QEvent::MouseButtonPress, mods);
+        if (t == QEvent::MouseButtonRelease) W::handleMouseEvent(win, in, global, none, left, QEvent::MouseButtonRelease, mods);
+        if (t == QEvent::MouseButtonDblClick) QThread::msleep(40);  // (not in the same instant)
+        if (t == QEvent::MouseButtonDblClick) W::handleMouseEvent(win, in, global, left, left, QEvent::MouseButtonPress, mods);  // (Qt makes a double click of a second press soon after the first)
+    }
+    QWidget* keyTarget() {
         if (QWidget* p = QApplication::activePopupWidget()) return p->focusWidget() ? p->focusWidget() : p;  // (a list that is open)
         if (m_writer && !QApplication::activeModalWidget()) return m_writer->focusWidget() ? m_writer->focusWidget() : m_writer->page();
         // the text being edited (after a window closes, nothing may have the focus)
@@ -112,7 +129,10 @@ private:
             return f ? f : QApplication::activeModalWidget();
         }
         if (view()->m_textEditor)
-            if (auto* e = view()->viewport()->findChild<QTextEdit*>()) return e;
+            if (auto* e = view()->viewport()->findChild<QTextEdit*>()) {
+                if (!e->hasFocus()) say(QStringLiteral("  (the text that is edited does not have the focus)"));
+                return e;
+            }
         QWidget* f = QApplication::focusWidget();
         return f ? f : view()->viewport();
     }
@@ -293,10 +313,7 @@ private:
                 if (!w->isVisible() || (w->accessibleName() != name && w->objectName() != name)) continue;
                 QWidget* to = w;
                 if (auto* a = qobject_cast<QAbstractScrollArea*>(w)) to = a->viewport();
-                auto send = [to, at](QEvent::Type t, Qt::MouseButton b, Qt::MouseButtons held) {
-                    QMouseEvent e(t, at, to->mapToGlobal(at), b, held, Qt::NoModifier);
-                    QApplication::sendEvent(to, &e);
-                };
+                auto send = [to, at](QEvent::Type t, Qt::MouseButton, Qt::MouseButtons held) { real(to, to->mapToGlobal(at), t, held != Qt::NoButton); };
                 if (what == QLatin1String("menu")) {
                     QTimer::singleShot(0, w, [w, to, at] {
                         QContextMenuEvent e(QContextMenuEvent::Mouse, at, to->mapToGlobal(at));
@@ -309,7 +326,12 @@ private:
                     if (what == QLatin1String("drag")) send(QEvent::MouseMove, Qt::NoButton, Qt::LeftButton);
                     if (what == QLatin1String("press") || what == QLatin1String("click")) send(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
                     if (what == QLatin1String("release") || what == QLatin1String("click")) send(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
-                    if (what == QLatin1String("double")) send(QEvent::MouseButtonDblClick, Qt::LeftButton, Qt::LeftButton);
+                    if (what == QLatin1String("double")) {
+                        send(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+                        send(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                        send(QEvent::MouseButtonDblClick, Qt::LeftButton, Qt::LeftButton);
+                        send(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                    }
                 });
                 return 250;
             }

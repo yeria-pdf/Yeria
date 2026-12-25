@@ -22,6 +22,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSet>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -150,16 +151,30 @@ QToolButton* toolButton(QWidget* parent, const QString& icon, const QString& tex
     return b;
 }
 
-// the same words look the same (the runs may be cut in other places)
-bool sameRuns(const QVector<textedit::TextRun>& a, const QVector<textedit::TextRun>& b) {
-    auto key = [](const QVector<textedit::TextRun>& runs) {
-        QMap<int, QString> perChar;
+// Do the words that stayed look as they did? (Words that were typed look like the ones beside them; the runs may be
+// cut in other places, and the words after a change are further on.)
+bool sameLooks(const QString& was, const QVector<textedit::TextRun>& a, const QString& now, const QVector<textedit::TextRun>& b) {
+    auto looks = [](const QVector<textedit::TextRun>& runs, const QString& text) {
+        QStringList out(text.size());
         for (const auto& r : runs)
-            for (int i = r.start; i < r.start + r.length; ++i)
-                perChar[i] = QStringLiteral("%1|%2|%3|%4%5%6").arg(r.family).arg(r.size, 0, 'f', 1).arg(r.color.name()).arg(r.bold).arg(r.italic).arg(r.underline);
-        return perChar;
+            for (int i = std::max(0, r.start); i < r.start + r.length && i < text.size(); ++i)
+                if (!text[i].isSpace()) out[i] = QStringLiteral("%1|%2|%3|%4%5%6").arg(r.family).arg(r.size, 0, 'f', 1).arg(r.color.name()).arg(r.bold).arg(r.italic).arg(r.underline);
+        return out;
     };
-    return key(a) == key(b);
+    const QStringList x = looks(a, was), y = looks(b, now);
+    const int common = int(std::min(was.size(), now.size()));
+    int pre = 0, suf = 0;
+    while (pre < common && was[pre] == now[pre]) ++pre;
+    while (suf < common - pre && was[was.size() - 1 - suf] == now[now.size() - 1 - suf]) ++suf;
+    for (int i = 0; i < pre; ++i)
+        if (x[i] != y[i]) return false;
+    for (int i = 1; i <= suf; ++i)
+        if (x[x.size() - i] != y[y.size() - i]) return false;
+    QSet<QString> beside{QString()};  // (and the paragraph's own look)
+    for (int i = std::max(0, pre - 2); i < std::min(int(x.size()), int(x.size()) - suf + 2); ++i) beside << x[i];
+    for (int i = pre; i < now.size() - suf; ++i)
+        if (!now[i].isSpace() && !beside.contains(y[i])) return false;
+    return true;
 }
 
 // every piece of text with the same look
@@ -602,7 +617,7 @@ bool ParagraphEditor::formatChanged() const {
     return a.family != b.family || std::abs(a.size - b.size) > 0.05 || a.color != b.color || a.bold != b.bold || a.italic != b.italic ||
            a.underline != b.underline || a.align != b.align || std::abs(a.lineSpacing - b.lineSpacing) > 0.05 || !a.offset.isNull() ||
            std::abs(a.letterSpacing - b.letterSpacing) > 0.001 || a.stretch != b.stretch || std::abs(a.width - b.width) > 0.5 ||
-           !sameRuns(format().runs, b.runs);
+           !sameLooks(m_para.text, b.runs, text(), format().runs);
 }
 
 void ParagraphEditor::applyChars(const std::function<void(QTextCharFormat&)>& set, const std::function<void()>& whole) {
@@ -679,7 +694,7 @@ void ParagraphEditor::dragFrame(int what, QPointF pixels, bool begin) {
         if (what != 0 && m_edit->lineWrapMode() == QTextEdit::NoWrap) {
             m_format.width = (m_edit->width() - 8) / px;
             m_edit->setLineWrapMode(QTextEdit::WidgetWidth);
-        }
+        } else if (what != 0 && m_para.room > 0 && std::abs(m_format.width - m_para.viewRect.width()) < 0.5) m_format.width = (m_edit->width() - 8) / px;
         m_beforeDrag = m_format;
         return;
     }
@@ -740,9 +755,17 @@ void ParagraphEditor::newLine() {
         c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
         c.removeSelectedText();
     } else {
+        // (the next number looks as the one before it, and the words as the words)
+        QTextCursor look(c.block());
+        look.movePosition(QTextCursor::NextCharacter);
+        const QTextCharFormat number = look.charFormat();
+        look.setPosition(c.block().position() + std::min(int(line.size()), int(marker.size()) + 1));
+        const QTextCharFormat words = look.charFormat();
         c.insertBlock();
         if (!marker.isEmpty()) {
-            c.insertText(textedit::nextListMarker(marker));
+            const QString next = textedit::nextListMarker(marker);
+            c.insertText(next.trimmed(), number);
+            c.insertText(QStringLiteral(" "), words);
             // the numbers after it go on counting
             QString prev = textedit::nextListMarker(marker);
             for (QTextBlock b = c.block().next(); b.isValid(); b = b.next()) {
@@ -876,6 +899,10 @@ void ParagraphEditor::place() {
     const bool ownWidth = m_format.width > 0 && std::abs(m_format.width - m_para.viewRect.width()) > 0.5;
     int w = int(ownWidth ? m_format.width * px : r.width()) + pad;
     // (a heading may grow to both sides, as when it is written: its lines stay whole)
+    if (m_para.room > m_para.viewRect.width() && !ownWidth) {  // (lines that end on purpose grow with their words, to the edge of the text)
+        m_edit->document()->setTextWidth(m_para.room * px);
+        w = std::clamp(int(std::ceil(m_edit->document()->idealWidth())) + 2, int(r.width()), int(m_para.room * px)) + pad;
+    }
     if (manyLines && !ownWidth && (m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter) w = int(r.width() * 1.1) + pad;
     if (m_edit->lineWrapMode() == QTextEdit::NoWrap) {  // one line grows with its text
         w = std::max(w, int(std::ceil(m_edit->document()->idealWidth())) + fm.averageCharWidth() * 3 + pad);

@@ -55,6 +55,7 @@ private:
     int m_page, m_replace;
     QRectF m_original;
     QPointF m_anchor;      // top-left, or top-right for right-to-left text
+    double m_least = 0;    // a box whose words stood in one line: it grows with them, from this width
     double m_width = 0;    // fixed width (points), or 0: grows with the text
     bool m_rtlAnchor = false;
     bool m_fixedSide = false;  // grows to one side whatever is typed

@@ -34,6 +34,12 @@ struct TextLine {
     QVector<int> underlines;  // drawn lines under the words (page object indices)
     QVector<QRectF> wordRects;  // PDF coordinates, one per word of the visual text (left to right), when known
     QVector<QVector<int>> wordObjects;  // the page objects that draw each of these words
+    struct Look {
+        QColor color;
+        bool bold = false, italic = false;
+        bool operator==(const Look&) const = default;
+    };
+    QVector<Look> wordLooks;  // and how each looks (the number of a list's item is often bold, or in a colour)
     bool valid() const { return page >= 0 && !objects.isEmpty(); }
 };
 
@@ -50,6 +56,7 @@ struct Paragraph {
     bool justified = false;   // three lines or more, even on both sides (all but the last)
     double indent = 0;        // how much further in the first line begins (points)
     bool list = false;        // the items of a bulleted or numbered list, edited together
+    double room = 0;          // lines that end on purpose (a list, an address): how wide they may grow (see roomFor); 0: not known
     double itemSpacing = 0;   // a list: baseline of one item's last line to the next item (points)
     bool valid() const { return !lines.isEmpty(); }
     int page() const { return lines.isEmpty() ? -1 : lines.first().page; }
@@ -61,6 +68,9 @@ enum class EditResult { Failed, SameFont, NewFont, Later };  // Later: only whil
 // on the same baseline (bold, italic ...) belong to the line too.
 TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont = false);
 
+// How wide the lines of a paragraph may grow when each of them ends on purpose: to the edge that the text of the
+// page keeps, and not into what stands beside them. 0: its lines are wrapped, or it is one line.
+double roomFor(PdfDocument& doc, const Paragraph& para);
 // The paragraph around `viewPos` (a single line when the text around it is not a paragraph).
 Paragraph paragraphAt(PdfDocument& doc, int page, QPointF viewPos);
 
