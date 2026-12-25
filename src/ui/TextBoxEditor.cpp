@@ -118,6 +118,9 @@ TextBoxEditor::TextBoxEditor(QWidget* viewport, int page, int replaceIndex, cons
     // the formatting bar
     auto* bar = new QFrame(viewport);
     m_bar = bar;
+    bar->setFocusPolicy(Qt::ClickFocus);  // a click on a button, or between them, leaves the cursor in the text
+    bar->setFocusProxy(m_edit);
+    bar->setAttribute(Qt::WA_NoMousePropagation);  // (not to the page behind: there it is a click elsewhere)
     bar->setObjectName(QStringLiteral("yeriaTextBar"));
     // its own background: it floats over the (white) page in light and dark themes alike
     bar->setStyleSheet(QStringLiteral("QFrame#yeriaTextBar { background: palette(window); border: 1px solid palette(mid); border-radius: 6px; }"));

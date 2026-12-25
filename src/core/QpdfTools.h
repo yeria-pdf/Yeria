@@ -107,6 +107,9 @@ QVector<FieldInfo> listFields(const QByteArray& in, const QByteArray& password);
 // cannot be mistaken for fonts of the same name already there. Returns the input on failure.
 QByteArray uniqueFontNames(const QByteArray& in);
 
+// Puts right the slanted letters in a PDF that Qt wrote (see ttf::settledBearings). For everything that comes from a QPdfWriter.
+QByteArray settleSlants(const QByteArray& in);
+
 // Document information dictionary (Title, Author ...)
 // How the document asks to be opened ("TwoPageRight": two pages, the first one alone); empty: it does not say
 QString pageLayout(const QByteArray& in, const QByteArray& password);

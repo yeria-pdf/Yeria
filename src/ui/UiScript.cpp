@@ -68,6 +68,7 @@ private:
     QWidget* front() const { return m_writer ? static_cast<QWidget*>(m_writer) : m_w; }
     QStringList m_lines;
     int m_at = 0;
+    QPoint m_handOn;
     QFile m_log;
     QMetaObject::Connection m_status;
     QElapsedTimer m_clock;
@@ -254,6 +255,35 @@ private:
             say(QStringLiteral("  not in the menu: ") + arg);
             return 0;
         }
+        // a hand on the mouse: as Windows gives it, with all that a click does besides (the focus moves, the button is held).
+        // "hand press|drag|release|click NAME x y"
+        if (cmd == QLatin1String("hand")) {
+            const QStringList v = arg.split(' ');
+            const QString what = v.value(0), name = v.mid(1, v.size() - 3).join(' ');
+            const QPoint at(v.value(v.size() - 2).toInt(), v.last().toInt());
+            QWidget* to = nullptr;
+            for (QWidget* w : QApplication::allWidgets())
+                if (w->isVisible() && (w->accessibleName() == name || w->objectName() == name)) to = w;
+            if (!to) {
+                say(QStringLiteral("  nothing is called: ") + name);
+                return 0;
+            }
+            if (auto* a = qobject_cast<QAbstractScrollArea*>(to)) to = a->viewport();
+            if (what == QLatin1String("press") || what == QLatin1String("click")) m_handOn = to->mapToGlobal(QPoint());  // (where it was: it may move with the hand)
+            const QPoint global = m_handOn + at;
+            QWindow* win = to->window()->windowHandle();
+            QTimer::singleShot(0, this, [win, global, what] {
+                using W = QWindowSystemInterface;
+                const QPointF in = win->mapFromGlobal(global);
+                if (what == QLatin1String("press") || what == QLatin1String("click")) {
+                    W::handleMouseEvent(win, in, global, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
+                    W::handleMouseEvent(win, in, global, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+                }
+                if (what == QLatin1String("drag")) W::handleMouseEvent(win, in, global, Qt::LeftButton, Qt::NoButton, QEvent::MouseMove);
+                if (what == QLatin1String("release") || what == QLatin1String("click")) W::handleMouseEvent(win, in, global, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+            });
+            return 250;
+        }
         // the mouse on something of a window, by its name: "mouse move|press|release|click|double|menu NAME x y"
         if (cmd == QLatin1String("mouse")) {
             const QStringList v = arg.split(' ');
@@ -310,7 +340,7 @@ private:
             m_at = int(m_lines.size());
             return 0;
         }
-        static const QStringList anywhere{"action", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse"};  // (the home page too)
+        static const QStringList anywhere{"action", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse", "hand"};  // (the home page too)
         const bool overWindow = QApplication::activeModalWidget() && (cmd == QLatin1String("type") || cmd == QLatin1String("press"));
         if (!view() && !anywhere.contains(cmd) && !overWindow) {
             say(QStringLiteral("  no document"));

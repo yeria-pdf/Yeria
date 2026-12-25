@@ -1,5 +1,7 @@
 #include "core/QpdfTools.h"
 
+#include "core/TrueType.h"
+
 #include <qpdf/Buffer.hh>
 #include <qpdf/Constants.h>
 #include <qpdf/DLL.h>
@@ -515,6 +517,34 @@ QByteArray uniqueFontNames(const QByteArray& in) {
         QPDFWriter w(*pdf);
         w.setOutputMemory();
         QByteArray out = writeOut(w);
+        return out.isEmpty() ? in : out;
+    } catch (const std::exception&) {
+        return in;
+    }
+}
+
+QByteArray settleSlants(const QByteArray& in) {
+    // "QHFAAA+David-2-400": the number in the middle is the style, 0 is upright
+    static const QRegularExpression slanted(QStringLiteral("-[12]-[0-9]+$"));
+    if (in.isEmpty()) return in;
+    try {
+        auto pdf = openPdf(in, {});
+        bool changed = false;
+        for (QPDFObjectHandle o : pdf->getAllObjects()) {
+            if (!o.isDictionary() || !o.getKey("/FontFile2").isStream()) continue;
+            QPDFObjectHandle name = o.getKey("/FontName"), file = o.getKey("/FontFile2");
+            if (!name.isName() || !slanted.match(QString::fromStdString(name.getName())).hasMatch()) continue;
+            auto data = file.getStreamData(qpdf_dl_all);
+            const QByteArray better = ttf::settledBearings(QByteArray(reinterpret_cast<const char*>(data->getBuffer()), qsizetype(data->getSize())));
+            if (better.isEmpty()) continue;
+            file.replaceStreamData(better.toStdString(), QPDFObjectHandle::newNull(), QPDFObjectHandle::newNull());
+            file.getDict().replaceKey("/Length1", QPDFObjectHandle::newInteger(better.size()));
+            changed = true;
+        }
+        if (!changed) return in;
+        QPDFWriter w(*pdf);
+        w.setOutputMemory();
+        const QByteArray out = writeOut(w);
         return out.isEmpty() ? in : out;
     } catch (const std::exception&) {
         return in;

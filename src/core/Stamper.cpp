@@ -2,6 +2,7 @@
 
 #include "core/PdfDocument.h"
 #include "core/Pdfium.h"
+#include "core/QpdfTools.h"
 
 #include <QBuffer>
 #include <QSet>
@@ -46,7 +47,7 @@ QByteArray paintToPdf(const QVector<StampItem>& items) {
         p.restore();
     }
     p.end();
-    return out;
+    return qpdftools::settleSlants(out);
 }
 
 bool applyStamps(PdfDocument& doc, const QVector<StampItem>& items, const QString& undoLabel) {

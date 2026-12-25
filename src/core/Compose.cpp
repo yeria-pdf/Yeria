@@ -2032,7 +2032,7 @@ Result write(const QString& source, const Options& o) {
         if (x.ok()) r.pdf = x.data;
     };
     if (!reg.heads.isEmpty()) take(access::setOutline(r.pdf, {}, outlineOf(reg, t.paper())));
-    r.pdf = withLinks(r.pdf, reg, t.paper(), r.problems);
+    r.pdf = withLinks(qpdftools::settleSlants(r.pdf), reg, t.paper(), r.problems);
     if (o.draft) return r;
 
     QSet<QString> names;

@@ -26,6 +26,7 @@
 #include "core/Redactor.h"
 #include "core/RenderWorker.h"
 #include "core/Signer.h"
+#include "core/Stamper.h"
 #include "core/TextEdit.h"
 #include "core/Tools.h"
 #include "core/TrueType.h"
@@ -2289,6 +2290,50 @@ lang: he
         double v = 0;
         check(drawing::evaluate(QStringLiteral("2*sin(pi/2)+3^2"), 0, &v) && std::abs(v - 11) < 1e-9 && !drawing::evaluate(QStringLiteral("2+*3"), 0, &v), "expressions of graphs");
         check(compose::hebrewNumber(15) == QStringLiteral("טו") && compose::hebrewNumber(344) == QStringLiteral("שמד"), "numbers in Hebrew letters");
+    }
+
+    // ---- slanted letters of a font without an italic of its own stand in the PDF where they are drawn
+    if (QFontDatabase::hasFamily(QStringLiteral("David"))) {
+        QFont f(QStringLiteral("David"));
+        f.setItalic(true);
+        auto leftOf = [](const QImage& img) {
+            for (int x = 0; x < img.width(); ++x)
+                for (int y = 0; y < img.height(); ++y)
+                    if (qGray(img.pixel(x, y)) < 128) return x;
+            return -1;
+        };
+        for (const QString& c : {QStringLiteral("ו"), QStringLiteral("ך"), QStringLiteral("ש")}) {
+            StampItem it;
+            it.viewRect = QRectF(0, 0, 100, 100);
+            it.paint = [&](QPainter& p, const QSizeF&) {
+                p.setFont(stampFont(f, 48));
+                p.drawText(QPointF(40, 60), c);
+            };
+            QImage seen(400, 400, QImage::Format_RGB32);
+            seen.setDotsPerMeterX(qRound(720 / 0.0254));
+            seen.setDotsPerMeterY(qRound(720 / 0.0254));
+            seen.fill(Qt::white);
+            {
+                QPainter p(&seen);
+                p.scale(4, 4);
+                it.paint(p, {});
+            }
+            PdfDocument::OpenStatus st;
+            const auto d = PdfDocument::fromData(paintToPdf({it}), {}, &st);
+            const int want = leftOf(seen), got = d ? leftOf(d->render(0, 4.0)) : -1;
+            check(want > 0 && std::abs(want - got) <= 3, QStringLiteral("a slanted letter stands in its place (%1, %2)").arg(want).arg(got));
+        }
+    }
+
+    // ---- a paragraph that is even on both sides, its first line further in: opened for editing it looks as on the page
+    {
+        const auto made = compose::write(QStringLiteral("---\nlang: he\nsize: 12\njustify: yes\nindent: 5\n---\n") + QStringLiteral("מילים רבות נכתבות כאן זו אחר זו כדי שהפסקה תמלא כמה שורות שלמות ").repeated(6).trimmed() + '.', {});
+        PdfDocument::OpenStatus st;
+        const auto d = PdfDocument::fromData(made.pdf, {}, &st);
+        textedit::Paragraph para;
+        for (double y = 40; d && y < 300 && !para.valid(); y += 6) para = textedit::paragraphAt(*d, 0, QPointF(d->pageSize(0).width() / 2, y));
+        check(para.valid() && para.lines.size() >= 3 && para.justified && para.alignRight && textedit::formatOf(para).align == Qt::AlignJustify,
+              QStringLiteral("a justified paragraph is known as one (%1 lines, further in by %2)").arg(para.lines.size()).arg(para.indent));
     }
 
     // ---- vowel signs from the dictionary

@@ -354,4 +354,34 @@ QByteArray subset(const Font& font, QSet<int> keep, bool renumber) {
     return f;
 }
 
+QByteArray settledBearings(const QByteArray& font) {
+    const auto t = tables(font);
+    for (const char* need : {"head", "maxp", "hhea", "hmtx", "loca", "glyf"})
+        if (!t.contains(need)) return {};
+    const bool longLoca = u16(font, int(t["head"].offset) + 50) != 0;
+    const int glyphs = u16(font, int(t["maxp"].offset) + 4), full = u16(font, int(t["hhea"].offset) + 34);
+    const int loca = int(t["loca"].offset), glyf = int(t["glyf"].offset), hmtx = int(t["hmtx"].offset);
+    if (full < 1 || qint64(full) * 4 + qint64(std::max(0, glyphs - full)) * 2 > t["hmtx"].length || qint64(glyphs + 1) * (longLoca ? 4 : 2) > t["loca"].length) return {};
+    QByteArray f = font;
+    bool changed = false;
+    for (int g = 0; g < glyphs; ++g) {
+        auto at = [&](int k) { return longLoca ? u32(font, loca + k * 4) : quint32(u16(font, loca + k * 2)) * 2; };
+        const quint32 from = at(g), to = at(g + 1);
+        if (to < from + 10 || to > t["glyf"].length) continue;  // (an empty one: a space)
+        const quint16 left = u16(font, glyf + int(from) + 2);
+        const int where = g < full ? hmtx + g * 4 + 2 : hmtx + full * 4 + (g - full) * 2;
+        if (u16(font, where) == left) continue;
+        put16(f, where, left);
+        changed = true;
+    }
+    if (!changed) return {};
+    quint32 sum = 0;
+    QByteArray body = f.mid(hmtx, t["hmtx"].length);
+    while (body.size() % 4) body += char(0);
+    for (int k = 0; k < body.size(); k += 4) sum += u32(body, k);
+    for (int i = 0; i < u16(f, 4); ++i)
+        if (f.mid(12 + i * 16, 4) == "hmtx") put32(f, 12 + i * 16 + 4, sum);
+    return f;
+}
+
 }  // namespace yeria::ttf

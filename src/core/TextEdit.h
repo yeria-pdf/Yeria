@@ -47,6 +47,8 @@ struct Paragraph {
     bool rtl = false;
     bool alignRight = false;  // lines share their right edge (else their left edge)
     bool centered = false;    // lines share their middle (a heading)
+    bool justified = false;   // three lines or more, even on both sides (all but the last)
+    double indent = 0;        // how much further in the first line begins (points)
     bool list = false;        // the items of a bulleted or numbered list, edited together
     double itemSpacing = 0;   // a list: baseline of one item's last line to the next item (points)
     bool valid() const { return !lines.isEmpty(); }

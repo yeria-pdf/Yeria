@@ -1081,6 +1081,7 @@ struct RichSpec {
     double width = 100;      // where lines wrap (0: never)
     double spacing = 14;     // baseline to baseline
     double itemSpacing = 0;  // between blocks ("\n")
+    double indent = 0;       // the first line begins further in
 };
 struct RichLines {
     std::vector<std::unique_ptr<QTextLayout>> blocks;
@@ -1142,7 +1143,7 @@ RichLines layoutRich(const RichSpec& s, QPaintDevice* dev) {
         int ln = 0;
         double prevDescent = 0;
         for (QTextLine line = lay->createLine(); line.isValid(); line = lay->createLine(), ++ln) {
-            const double ind = ln > 0 ? std::min(indent, width * 0.5) : 0;
+            const double ind = ln > 0 ? std::min(indent, width * 0.5) : bi == 0 && h != Qt::AlignHCenter ? std::min(s.indent / k, width * 0.5) : 0;
             line.setLineWidth(std::max(10.0, width - ind));
             if (!firstLine) {
                 const double step = ln == 0 && s.itemSpacing > 0 ? s.itemSpacing : s.spacing;
@@ -1793,13 +1794,21 @@ Paragraph paragraphAtImpl(PdfDocument& doc, int page, QPointF viewPos, bool with
     para.alignRight = para.rtl;
     if (lines.size() >= 2) {
         double l0 = 1e9, l1 = -1e9, r0 = 1e9, r1 = -1e9;
-        for (int i = 0; i + 1 < lines.size() || i == 0; ++i) {
-            l0 = std::min(l0, lines[i].viewRect.left());
-            l1 = std::max(l1, lines[i].viewRect.left());
-            r0 = std::min(r0, lines[i].viewRect.right());
-            r1 = std::max(r1, lines[i].viewRect.right());
+        // (a first line that begins further in, and the next ones together at the edge)
+        const int n = int(lines.size());
+        auto in = [&](const TextLine& l) { return para.rtl ? para.viewRect.right() - l.viewRect.right() : l.viewRect.left() - para.viewRect.left(); };
+        if (n >= 3 && !para.centered && !para.list && in(lines[0]) > size * 0.5 && in(lines[0]) < size * 6 &&
+            std::all_of(lines.begin() + 1, lines.end(), [&](const TextLine& l) { return in(l) < size * 0.3; }))
+            para.indent = in(lines[0]);
+        for (int i = 0; i + 1 < n || i == 0; ++i) {
+            const double lineIn = i == 0 ? para.indent : 0;
+            l0 = std::min(l0, lines[i].viewRect.left() - (para.rtl ? 0 : lineIn));
+            l1 = std::max(l1, lines[i].viewRect.left() - (para.rtl ? 0 : lineIn));
+            r0 = std::min(r0, lines[i].viewRect.right() + (para.rtl ? lineIn : 0));
+            r1 = std::max(r1, lines[i].viewRect.right() + (para.rtl ? lineIn : 0));
         }
         const bool leftEven = l1 - l0 < size * 0.5, rightEven = r1 - r0 < size * 0.5;
+        para.justified = n >= 3 && leftEven && rightEven && !para.centered && !para.list && in(lines.last()) < size * 0.3;
         if (leftEven && !rightEven) para.alignRight = false;
         else if (rightEven && !leftEven) para.alignRight = true;
     }
@@ -2507,7 +2516,7 @@ ParagraphFormat formatOf(const Paragraph& para) {
     f.color = first.color.isValid() ? first.color : QColor(Qt::black);
     f.bold = first.bold;
     f.italic = first.italic;
-    f.align = para.centered ? Qt::AlignHCenter : para.alignRight ? Qt::AlignRight : Qt::AlignLeft;
+    f.align = para.centered ? Qt::AlignHCenter : para.justified ? Qt::AlignJustify : para.alignRight ? Qt::AlignRight : Qt::AlignLeft;
     f.lineSpacing = para.lineSpacing;
     f.width = para.viewRect.width();
     f.itemSpacing = para.itemSpacing;
@@ -2562,6 +2571,7 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     spec.rtl = f.direction == 1 ? false : f.direction == 2 ? true : para.rtl;
     spec.spacing = f.lineSpacing > 0 ? f.lineSpacing : (para.lines.size() > 1 ? para.lineSpacing : size * 1.2);
     spec.itemSpacing = f.itemSpacing > 0 ? f.itemSpacing : para.itemSpacing;
+    spec.indent = para.indent;
     QVector<int> remove;
     const bool sameWords = text == para.text;
     if (!f.keepOld)
@@ -2615,7 +2625,7 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
     // (a little room when only the look changes: a line that filled the paragraph must still fit after a round trip)
     // (and a heading: its lines are lines of their own, and may grow to both sides)
     const bool middle = (f.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter;
-    spec.width = oneLine ? width : middle ? width * 1.1 + 1 : sameWords ? width * 1.02 + 1 : width + 0.5;
+    spec.width = oneLine ? width : middle ? width * 1.1 + 1 : sameWords && (f.align & Qt::AlignHorizontal_Mask) != Qt::AlignJustify ? width * 1.02 + 1 : width + 0.5;
     // where it goes: the edge the text is aligned to stays put
     const bool anchorRight = para.lines.size() > 1 ? para.alignRight : para.rtl;
     double left = anchorRight ? para.viewRect.right() - spec.width - 1 : para.viewRect.left() - 1;

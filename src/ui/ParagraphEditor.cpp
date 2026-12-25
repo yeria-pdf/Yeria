@@ -187,6 +187,9 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
     m_frame = frame;
     auto* ed = new WordsEdit(viewport);
     m_edit = ed;
+    // a click on the frame leaves the cursor in the text (else the page behind takes the focus, and the editing ends)
+    frame->setFocusPolicy(Qt::ClickFocus);
+    frame->setFocusProxy(ed);
     ed->setAccessibleName(tr("Text on the page"));
     ed->setAcceptRichText(false);
     ed->setLayoutDirection(para.rtl ? Qt::RightToLeft : Qt::LeftToRight);
@@ -297,6 +300,9 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
     // ---- the formatting bar
     auto* bar = new QFrame(viewport);
     m_bar = bar;
+    bar->setFocusPolicy(Qt::ClickFocus);  // (and so a click on a button, or between them)
+    bar->setFocusProxy(m_edit);
+    bar->setAttribute(Qt::WA_NoMousePropagation);  // (not to the page behind: there it is a click elsewhere)
     bar->setObjectName(QStringLiteral("yeriaParaBar"));
     bar->setStyleSheet(QStringLiteral("QFrame#yeriaParaBar { background: palette(window); border: 1px solid palette(mid); border-radius: 6px; }"));
     bar->setAccessibleName(tr("Text formatting"));
@@ -681,7 +687,12 @@ void ParagraphEditor::dragFrame(int what, QPointF pixels, bool begin) {
     if (what == 0) m_format.offset = m_beforeDrag.offset + d;
     else {
         const double was = m_beforeDrag.width > 0 ? m_beforeDrag.width : m_para.viewRect.width();
-        m_format.width = std::clamp(was + what * d.x(), std::max(20.0, m_format.size * 2), 3000.0);
+        // (not narrower than the longest word: it would be broken in two)
+        double word = 0;
+        for (const Piece& p : pieces(m_edit->document()))
+            for (const QString& w : m_edit->toPlainText().mid(p.start, p.length).split(QChar(' '), Qt::SkipEmptyParts))
+                word = std::max(word, QFontMetricsF(p.format.font()).horizontalAdvance(w) / px);
+        m_format.width = std::clamp(was + what * d.x(), std::max(m_format.size * 2, word + 4), 3000.0);
         const double wider = m_format.width - was;
         // the other side stays where it is
         const bool middle = (m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter;
@@ -842,19 +853,45 @@ void ParagraphEditor::place() {
     rescale();  // the text keeps its size on the page when zooming
     const double px = m_pxPerPt();
     const QRectF r = m_toViewport(m_para.viewRect.translated(m_format.offset));
+    const bool manyLines = m_para.lines.size() > 1;
+    if (manyLines) {  // the lines as far apart as on the page, and the first one as far in
+        const QSignalBlocker block(m_edit);
+        const double step = m_format.lineSpacing > 0 ? m_format.lineSpacing : m_para.lineSpacing;
+        const bool middle = (m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter;
+        for (QTextBlock b = m_edit->document()->begin(); b.isValid(); b = b.next()) {
+            const bool first = b.blockNumber() == 0;
+            QTextBlockFormat want = b.blockFormat();
+            want.setLineHeight(step * px, QTextBlockFormat::FixedHeight);
+            want.setTextIndent(first && !middle ? m_para.indent * px : 0);
+            want.setTopMargin(first ? 0 : std::max(0.0, m_para.itemSpacing - step) * px);
+            if (want == b.blockFormat()) continue;
+            QTextCursor c(b);
+            c.joinPreviousEditBlock();
+            c.setBlockFormat(want);
+            c.endEditBlock();
+        }
+    }
     const QFontMetrics fm(m_edit->document()->defaultFont());
     const int pad = 8;
     const bool ownWidth = m_format.width > 0 && std::abs(m_format.width - m_para.viewRect.width()) > 0.5;
     int w = int(ownWidth ? m_format.width * px : r.width()) + pad;
+    // (a heading may grow to both sides, as when it is written: its lines stay whole)
+    if (manyLines && !ownWidth && (m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter) w = int(r.width() * 1.1) + pad;
     if (m_edit->lineWrapMode() == QTextEdit::NoWrap) {  // one line grows with its text
         w = std::max(w, int(std::ceil(m_edit->document()->idealWidth())) + fm.averageCharWidth() * 3 + pad);
     }
     QRect g(0, 0, w, 10);
     if (m_edit->geometry().width() != w) m_edit->setGeometry(QRect(m_edit->geometry().topLeft(), QSize(w, std::max(10, m_edit->height()))));
-    m_edit->document()->setTextWidth(m_edit->lineWrapMode() == QTextEdit::NoWrap ? -1 : m_edit->viewport()->width());
+    m_edit->document()->setTextWidth(m_edit->viewport()->width());  // (also for one line: right-to-left words stay at the right side of the box)
     const int h = std::max(int(r.height()) + 6, int(std::ceil(m_edit->document()->size().height())) + 4);
     g.setHeight(h);
-    const int top = m_para.lines.size() == 1 && !ownWidth ? int(r.center().y() - h / 2.0) : int(r.top()) - 3;
+    int top = m_para.lines.size() == 1 && !ownWidth ? int(r.center().y() - h / 2.0) : int(r.top()) - 3;
+    if (const QTextBlock b = m_edit->document()->begin(); manyLines && b.layout()->lineCount() > 0) {  // the first line stays where it is on the page
+        const QTextLine l = b.layout()->lineAt(0);
+        const double in = m_edit->document()->documentLayout()->blockBoundingRect(b).top() + l.y() + l.ascent() + m_edit->viewport()->y();
+        const double base = m_toViewport(QRectF(m_para.viewRect.left(), m_para.lines.first().baselineY + m_format.offset.y(), 1, 1)).top();
+        top = int(std::lround(base - in));
+    }
     if ((m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter && m_edit->lineWrapMode() != QTextEdit::NoWrap) g.moveTopLeft(QPoint(int(r.center().x() - w / 2.0), top));
     else if (anchorRight()) g.moveTopRight(QPoint(int(r.right()) + pad / 2, top));
     else g.moveTopLeft(QPoint(int(r.left()) - pad / 2, top));

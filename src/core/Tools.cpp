@@ -5,6 +5,7 @@
 
 #include "core/PdfDocument.h"
 #include "core/Pdfium.h"
+#include "core/QpdfTools.h"
 #include "core/Stamper.h"
 
 #include <QBuffer>
@@ -823,7 +824,7 @@ std::unique_ptr<PdfDocument> textToPdf(const QString& text, const QFont& font, Q
     td.print(&w);
     buf.close();
     PdfDocument::OpenStatus st;
-    return PdfDocument::fromData(out, {}, &st);
+    return PdfDocument::fromData(qpdftools::settleSlants(out), {}, &st);
 }
 
 std::unique_ptr<PdfDocument> mergeFiles(const QStringList& files, QString* error) {

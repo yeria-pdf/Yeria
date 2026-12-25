@@ -41,5 +41,9 @@ Font parse(const QByteArray& data);
 // is much smaller (fine when the PDF finds glyphs through the cmap). Tables a PDF does not need
 // are dropped.
 QByteArray subset(const Font& font, QSet<int> keep, bool renumber = false);
+// Qt slants the letters of a font that has no italic of its own (David...), and leaves in the file the side bearings
+// of the upright ones: programs that show the PDF then move each letter by the difference, and narrow letters
+// run into their neighbours. A copy where each bearing is that of the letter as it is drawn; empty: nothing to change.
+QByteArray settledBearings(const QByteArray& font);
 
 }  // namespace yeria::ttf
