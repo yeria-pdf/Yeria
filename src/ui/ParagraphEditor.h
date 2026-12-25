@@ -38,8 +38,10 @@ public:
     bool formatChanged() const;                // anything but the words
     const textedit::Paragraph& paragraph() const { return m_para; }
     QTextEdit* editor() const;
+    bool onlyMoved() const;  // the words and their look are as they were
 
 signals:
+    void placed();               // it was moved or stretched
     void finished(bool commit);  // the editor is done (the owner deletes it)
     void boxRequested();         // the paragraph as a box: moved, stretched, turned
     void painterRequested();     // format painter: its look goes to the text clicked next
@@ -55,7 +57,10 @@ private:
     void changeSize(int steps);
     void setSize(double pt);
     void setColor(const QColor& c);
-    void changeWidth(double byPt);
+    // the frame around the text: dragged by its edge it moves, by the marks at its sides it gets wider or narrower
+    void dragFrame(int what, QPointF pixels, bool begin);  // 0: moves, -1: the left side, 1: the right side
+    void changeWidth(double byPt);                          // from the menu
+    bool anchorRight() const;                              // the side that stays when the width changes
     void newLine();  // Shift+Enter: a new line, in a list the next item
     void rescale();  // font sizes follow the zoom
     void checkFocus();
@@ -67,7 +72,9 @@ private:
     std::function<double()> m_pxPerPt;
     QPointer<QTextEdit> m_edit;
     QPointer<QFrame> m_bar;
-    QPointer<QFrame> m_widthGrip;
+    QPointer<QWidget> m_frame;
+    textedit::ParagraphFormat m_beforeDrag;
+    class NiqqudBar* m_points = nullptr;  // vowel signs
     QFontComboBox* m_font = nullptr;
     QComboBox* m_size = nullptr;
     QComboBox* m_spacing = nullptr;

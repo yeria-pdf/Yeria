@@ -5841,6 +5841,81 @@ Is Ollama installed and running? Or choose Claude.</source>
     </message>
 </context>
 <context>
+    <name>yeria::NiqqudBar</name>
+    <message>
+        <source>Kamatz</source>
+        <translation>Камац</translation>
+    </message>
+    <message>
+        <source>Patah</source>
+        <translation>Патах</translation>
+    </message>
+    <message>
+        <source>Segol</source>
+        <translation>Сеголь</translation>
+    </message>
+    <message>
+        <source>Tzere</source>
+        <translation>Цере</translation>
+    </message>
+    <message>
+        <source>Hiriq</source>
+        <translation>Хирик</translation>
+    </message>
+    <message>
+        <source>Holam</source>
+        <translation>Холам</translation>
+    </message>
+    <message>
+        <source>Full holam</source>
+        <translation>Холам мале</translation>
+    </message>
+    <message>
+        <source>Shuruk</source>
+        <translation>Шурук</translation>
+    </message>
+    <message>
+        <source>Kubutz</source>
+        <translation>Кубуц</translation>
+    </message>
+    <message>
+        <source>Sheva</source>
+        <translation>Шва</translation>
+    </message>
+    <message>
+        <source>Hataf patah</source>
+        <translation>Хатаф-патах</translation>
+    </message>
+    <message>
+        <source>Hataf segol</source>
+        <translation>Хатаф-сеголь</translation>
+    </message>
+    <message>
+        <source>Hataf kamatz</source>
+        <translation>Хатаф-камац</translation>
+    </message>
+    <message>
+        <source>Dagesh</source>
+        <translation>Дагеш</translation>
+    </message>
+    <message>
+        <source>Shin, right</source>
+        <translation>Шин</translation>
+    </message>
+    <message>
+        <source>Sin, left</source>
+        <translation>Син</translation>
+    </message>
+    <message>
+        <source>Vowel signs</source>
+        <translation>Огласовки</translation>
+    </message>
+    <message>
+        <source>Without signs</source>
+        <translation>Без огласовок</translation>
+    </message>
+</context>
+<context>
     <name>yeria::OcrDialog</name>
     <message>
         <source>Recognize text (OCR)</source>
@@ -6098,12 +6173,20 @@ Is Ollama installed and running? Or choose Claude.</source>
         <translation>Отмена (Esc)</translation>
     </message>
     <message>
+        <source>Vowel signs</source>
+        <translation>Огласовки</translation>
+    </message>
+    <message>
         <source>The document is written in the font "%1", which is not on this computer. Words that you do not change keep it; new letters that the document does not have are written in "%2". Install the font to write with it.</source>
         <translation>Документ набран шрифтом «%1», которого нет на этом компьютере. Слова, которые вы не меняете, остаются в нём; новые буквы, которых нет в документе, пишутся шрифтом «%2». Установите шрифт, чтобы писать им.</translation>
     </message>
     <message>
         <source>Select words to change only them; with nothing selected the whole paragraph changes.</source>
         <translation>Выделите слова, чтобы изменить только их; без выделения меняется весь абзац.</translation>
+    </message>
+    <message>
+        <source>Drag the frame to move the text; drag the marks at its sides to make it wider or narrower</source>
+        <translation>Тяните рамку, чтобы передвинуть текст, а метки по бокам — чтобы сделать его шире или уже</translation>
     </message>
     <message>
         <source>Justify: even on both sides (Ctrl+J)</source>
@@ -6152,10 +6235,6 @@ Is Ollama installed and running? Or choose Claude.</source>
     <message>
         <source>Numbered list (or back to plain lines)</source>
         <translation>Нумерованный список (или обратно в обычные строки)</translation>
-    </message>
-    <message>
-        <source>Drag to make the paragraph wider or narrower</source>
-        <translation>Перетащите, чтобы сделать абзац шире или уже</translation>
     </message>
     <message>
         <source>As a box: drag, stretch, enlarge or turn the whole text</source>
@@ -6372,6 +6451,14 @@ Open it in your browser?</source>
     <message>
         <source>Flip object</source>
         <translation>Отразить объект</translation>
+    </message>
+    <message>
+        <source>Move text</source>
+        <translation>Перемещение текста</translation>
+    </message>
+    <message>
+        <source>Text moved</source>
+        <translation>Текст перемещён</translation>
     </message>
     <message>
         <source>Resize object</source>
@@ -7839,6 +7926,10 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Письмо слева направо. Нажмите, чтобы писать справа налево.</translation>
     </message>
     <message>
+        <source>Vowel signs</source>
+        <translation>Огласовки</translation>
+    </message>
+    <message>
         <source>Page number</source>
         <translation>Номер страницы</translation>
     </message>
@@ -9274,6 +9365,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Takes away bold, colours, fonts and sizes from the selected words</source>
         <translation>Убирает у выделенных слов жирность, цвет, шрифт и размер</translation>
+    </message>
+    <message>
+        <source>Vowel signs</source>
+        <translation>Огласовки</translation>
+    </message>
+    <message>
+        <source>Vowel signs: a row of signs, for the letter beside the cursor</source>
+        <translation>Огласовки: ряд знаков для буквы у курсора</translation>
     </message>
     <message>
         <source>Table:</source>

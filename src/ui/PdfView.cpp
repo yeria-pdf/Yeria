@@ -1197,6 +1197,9 @@ void PdfView::paintEvent(QPaintEvent* e) {
         // a text box being typed in: its old drawing is hidden under the editor
         if (m_boxEditor && m_boxEditor->page() == i && !m_boxEditor->originalRect().isNull())
             p.fillRect(toViewport(i, m_boxEditor->originalRect()).adjusted(-1, -1, 1, 1), m_pageColors == kColorsDark ? QColor(28, 28, 28) : m_pageColors == kColorsSepia ? QColor(245, 236, 214) : QColor(Qt::white));
+        // and the paragraph that is edited: it may be somewhere else now
+        if (m_textEditor && m_editPara.page() == i)
+            p.fillRect(toViewport(i, m_editPara.viewRect).adjusted(-1, -1, 1, 1), m_pageColors == kColorsDark ? QColor(28, 28, 28) : m_pageColors == kColorsSepia ? QColor(245, 236, 214) : QColor(Qt::white));
         // comparison marks
         for (const Mark& mk : std::as_const(m_marks)) {
             if (mk.page != i) continue;
@@ -1745,6 +1748,8 @@ void PdfView::beginTextEdit(const textedit::Paragraph& para) {
     m_textEditor = ed;
     colourEditors();
     connect(ed, &ParagraphEditor::finished, this, [this](bool commit) { endTextEdit(commit); });
+    connect(ed, &ParagraphEditor::placed, viewport(), qOverload<>(&QWidget::update));
+    viewport()->update();
     connect(ed, &ParagraphEditor::painterRequested, this, [this] {
         const int page = m_editPara.page();
         const QPointF at = m_editPara.lines.first().viewRect.center();
@@ -1833,10 +1838,17 @@ void PdfView::endTextEdit(bool commit) {
     const QString text = ed->text();
     const bool styled = ed->formatChanged();
     const textedit::ParagraphFormat fmt = ed->format();
+    const bool onlyMoved = ed->onlyMoved();
     ed->deleteLater();
     setFocus();
+    viewport()->update();
     if (!commit || !m_doc) return;
     if (!styled && text.trimmed() == m_editPara.text) return;
+    if (onlyMoved) {  // the letters themselves are moved, in their own font
+        QVector<int> all;
+        for (const textedit::TextLine& l : std::as_const(m_editPara.lines)) all += l.objects + l.underlines;
+        if (m_doc->transformPageObjects(m_editPara.page(), all, QTransform::fromTranslate(fmt.offset.x(), fmt.offset.y()), tr("Move text"))) return emit statusMessage(tr("Text moved"));
+    }
     // only the words changed: the line that changed keeps the document's own font where it can, the
     // other lines are not touched; a new look is typeset with the editor's look (words in their own
     // look, lists, headings)

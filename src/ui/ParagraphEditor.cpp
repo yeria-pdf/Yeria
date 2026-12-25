@@ -10,6 +10,8 @@
 #include <QComboBox>
 #include <QFontComboBox>
 #include "ui/FontChoice.h"
+#include "ui/NiqqudBar.h"
+#include "ui/WordsBar.h"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -18,12 +20,15 @@
 #include <QMap>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 #include <cmath>
 
@@ -40,12 +45,13 @@ class WordsEdit : public QTextEdit {
 public:
     using QTextEdit::QTextEdit;
     std::function<void()> onCommit, onCancel, onFocusOut, onNewLine;
+    std::function<void(QMenu*)> onMenu;
     std::function<bool(QKeyEvent*, bool)> onShortcut;  // (key, only asking): true = this editor's key
 
 protected:
     // the editor's keys come before the window's shortcuts (Ctrl+B is "bold" here, not "bookmark")
     bool event(QEvent* e) override {
-        if (e->type() == QEvent::ShortcutOverride && onShortcut && onShortcut(static_cast<QKeyEvent*>(e), true)) {
+        if (e->type() == QEvent::ShortcutOverride && (isNiqqudKey(static_cast<QKeyEvent*>(e)) || (onShortcut && onShortcut(static_cast<QKeyEvent*>(e), true)))) {
             e->accept();
             return true;
         }
@@ -70,8 +76,64 @@ protected:
     void contextMenuEvent(QContextMenuEvent* e) override {
         QMenu* m = createStandardContextMenu(e->pos());
         addSpellingSuggestions(this, e->pos(), m);
+        if (onMenu) onMenu(m);
         m->exec(e->globalPos());
         delete m;
+    }
+};
+
+// The edge around the text that is edited. Its edge moves the text, the marks at its two sides make it wider or narrower.
+class TextFrame : public QWidget {
+public:
+    static constexpr int kEdge = 9;  // how far it reaches out of the text
+    std::function<void(int, QPointF, bool)> onDrag;  // (0 all of it, -1 the left side, 1 the right one; how far from the beginning; the beginning)
+    std::function<void()> onDone;
+
+    explicit TextFrame(QWidget* parent) : QWidget(parent) {
+        setObjectName(QStringLiteral("yeriaTextFrame"));
+        setMouseTracking(true);
+        setToolTip(QCoreApplication::translate("yeria::ParagraphEditor", "Drag the frame to move the text; drag the marks at its sides to make it wider or narrower"));
+    }
+
+protected:
+    int m_what = 0;
+    bool m_down = false;
+    QPointF m_from;
+
+    QRectF mark(int side) const { return QRectF(side < 0 ? 1 : width() - kEdge, height() / 2.0 - std::min(13.0, height() / 3.0), kEdge - 1, 2 * std::min(13.0, height() / 3.0)); }
+    int what(QPointF p) const {
+        // (the marks are taken a little beside them too: they are small)
+        for (int side : {-1, 1})
+            if (mark(side).adjusted(-4, -6, 4, 6).contains(p)) return side;
+        return 0;
+    }
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        QColor c = palette().color(QPalette::Highlight), ground = c;
+        ground.setAlpha(40);
+        QPainterPath ring;
+        ring.setFillRule(Qt::OddEvenFill);
+        ring.addRoundedRect(QRectF(rect()).adjusted(2, 2, -2, -2), 4, 4);
+        ring.addRect(QRectF(rect()).adjusted(kEdge, kEdge, -kEdge, -kEdge));
+        p.fillPath(ring, ground);
+        p.setPen(QPen(Qt::white, 1));
+        p.setBrush(c);
+        for (int side : {-1, 1}) p.drawRoundedRect(mark(side), 3, 3);
+    }
+    void mousePressEvent(QMouseEvent* e) override {
+        if (e->button() != Qt::LeftButton) return;
+        m_down = true;
+        m_what = what(e->position());
+        m_from = e->globalPosition();
+        onDrag(m_what, {}, true);
+    }
+    void mouseMoveEvent(QMouseEvent* e) override {
+        if (m_down && (e->buttons() & Qt::LeftButton)) return onDrag(m_what, e->globalPosition() - m_from, false);
+        setCursor(what(e->position()) != 0 ? Qt::SizeHorCursor : Qt::SizeAllCursor);
+    }
+    void mouseReleaseEvent(QMouseEvent*) override {
+        if (std::exchange(m_down, false)) onDone();
     }
 };
 
@@ -120,6 +182,8 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
     : QObject(parent), m_para(para), m_toViewport(std::move(toViewport)), m_pxPerPt(std::move(pxPerPt)) {
     m_format = m_original = textedit::formatOf(para);
 
+    auto* frame = new TextFrame(viewport);  // (under the words)
+    m_frame = frame;
     auto* ed = new WordsEdit(viewport);
     m_edit = ed;
     ed->setAccessibleName(tr("Text on the page"));
@@ -181,6 +245,14 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
         }
     };
     ed->onNewLine = [this] { newLine(); };
+    ed->onMenu = [this](QMenu* m) {
+        const QTextCharFormat cf = m_edit->currentCharFormat();
+        const double pt = cf.property(kPt).toDouble();
+        addWordsBar(m, {cf.fontFamilies().toStringList().value(0), pt > 0 ? pt : m_format.size, m_bold->isChecked(), m_italic->isChecked(), m_underline->isChecked()}, m_font->model(),
+                    {[this](const QString& f) { m_font->setCurrentFont(QFont(f)); }, [this](double v) { m_size->setCurrentText(QLocale().toString(v)); },
+                     [this](bool on) { m_bold->setChecked(on); }, [this](bool on) { m_italic->setChecked(on); }, [this](bool on) { m_underline->setChecked(on); },
+                     [this](const QColor& c) { setColor(c); }});
+    };
     ed->onFocusOut = [this] { QTimer::singleShot(0, this, &ParagraphEditor::checkFocus); };
     ed->onShortcut = [this](QKeyEvent* e, bool ask) {
         const auto mods = e->modifiers();
@@ -228,8 +300,11 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
     bar->setStyleSheet(QStringLiteral("QFrame#yeriaParaBar { background: palette(window); border: 1px solid palette(mid); border-radius: 6px; }"));
     bar->setAccessibleName(tr("Text formatting"));
     bar->setToolTip(tr("Select words to change only them; with nothing selected the whole paragraph changes."));
-    auto* lay = new QHBoxLayout(bar);
-    lay->setContentsMargins(4, 3, 4, 3);
+    auto* both = new QVBoxLayout(bar);
+    both->setContentsMargins(4, 3, 4, 3);
+    both->setSpacing(2);
+    auto* lay = new QHBoxLayout;
+    both->addLayout(lay);
     lay->setSpacing(3);
     m_font = new QFontComboBox(bar);
     onlyEmbeddable(m_font);
@@ -373,17 +448,33 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
     for (QWidget* w : std::initializer_list<QWidget*>{m_font, m_size, m_bold, m_italic, m_underline, m_color, m_right, m_center, m_left,
                                                        m_justify, m_spacing, m_more, painter, box, m_move, del, ok, cancel})
         lay->addWidget(w);
+    // the vowel signs, in a row of their own under the bar
+    m_points = new NiqqudBar(bar, {[this] { return m_edit->textCursor(); }, [this](const QTextCursor& c) { m_edit->setTextCursor(c); },
+                                   [this](const QList<QTextEdit::ExtraSelection>& marks) { if (m_edit) m_edit->setExtraSelections(marks); }}, false);
+    m_points->hide();
+    both->addWidget(m_points);
+    connect(ed, &QTextEdit::cursorPositionChanged, m_points, &NiqqudBar::follow);
+    auto* points = toolButton(bar, {}, QString::fromUtf8("בָ"), tr("Vowel signs"), true);
+    connect(points, &QToolButton::toggled, this, [this](bool on) {
+        if (on && m_edit->textCursor().hasSelection()) {  // (all of it is selected when the editing begins: to the first letter)
+            QTextCursor c = m_edit->textCursor();
+            c.setPosition(c.selectionStart());
+            m_edit->setTextCursor(c);
+        }
+        m_points->setVisible(on);
+        m_bar->adjustSize();
+        place();
+        m_edit->setFocus();
+        m_points->follow();
+    });
+    lay->insertWidget(5, points);
     showOwnFont();
     bar->adjustSize();
 
-    // the side of the paragraph that is not its reading start: dragged, the lines get wider or narrower
-    auto* grip = new QFrame(viewport);
-    m_widthGrip = grip;
-    grip->setObjectName(QStringLiteral("yeriaWidthGrip"));
-    grip->setStyleSheet(QStringLiteral("QFrame#yeriaWidthGrip { background: palette(highlight); border-radius: 2px; }"));
-    grip->setCursor(Qt::SizeHorCursor);
-    grip->setToolTip(tr("Drag to make the paragraph wider or narrower"));
-    grip->installEventFilter(this);
+    frame->onDrag = [this](int what, QPointF by, bool begin) { dragFrame(what, by, begin); };
+    frame->onDone = [this] {
+        if (m_edit) m_edit->setFocus();
+    };
 
     auto refocus = [this] {
         if (m_edit) m_edit->setFocus();
@@ -446,9 +537,9 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
         }
     });
     applyParagraph();
+    frame->show();
     ed->show();
     bar->show();
-    grip->show();
     ed->setFocus();
     ed->selectAll();
 }
@@ -456,7 +547,7 @@ ParagraphEditor::ParagraphEditor(QWidget* viewport, const textedit::Paragraph& p
 ParagraphEditor::~ParagraphEditor() {
     delete m_edit.data();
     delete m_bar.data();
-    delete m_widthGrip.data();
+    delete m_frame.data();
 }
 
 QTextEdit* ParagraphEditor::editor() const { return m_edit; }
@@ -569,19 +660,59 @@ void ParagraphEditor::changeSize(int steps) {
     m_size->setCurrentText(QLocale().toString(v));  // applies it
 }
 
-void ParagraphEditor::changeWidth(double byPt) {
-    const double now = m_format.width > 0 ? m_format.width : m_para.viewRect.width();
-    m_format.width = std::clamp(now + byPt, std::max(20.0, m_format.size * 3), 3000.0);
-    if (m_edit) {
-        m_edit->setLineWrapMode(QTextEdit::WidgetWidth);
-        m_edit->setFocus();
+// (as it is when the paragraph is written: see textedit::replaceParagraph)
+bool ParagraphEditor::anchorRight() const { return m_para.lines.size() > 1 ? m_para.alignRight : m_para.rtl; }
+
+void ParagraphEditor::dragFrame(int what, QPointF pixels, bool begin) {
+    if (!m_edit) return;
+    const double px = m_pxPerPt();
+    if (begin) {
+        // a line that grew with its words has the width that is seen
+        if (what != 0 && m_edit->lineWrapMode() == QTextEdit::NoWrap) {
+            m_format.width = (m_edit->width() - 8) / px;
+            m_edit->setLineWrapMode(QTextEdit::WidgetWidth);
+        }
+        m_beforeDrag = m_format;
+        return;
+    }
+    const QPointF d = pixels / px;
+    if (what == 0) m_format.offset = m_beforeDrag.offset + d;
+    else {
+        const double was = m_beforeDrag.width > 0 ? m_beforeDrag.width : m_para.viewRect.width();
+        m_format.width = std::clamp(was + what * d.x(), std::max(20.0, m_format.size * 2), 3000.0);
+        const double wider = m_format.width - was;
+        // the other side stays where it is
+        const bool middle = (m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter;
+        double shift = 0;
+        if (middle) shift = what * wider / 2;
+        else if (anchorRight() && what > 0) shift = wider;
+        else if (!anchorRight() && what < 0) shift = -wider;
+        m_format.offset.setX(m_beforeDrag.offset.x() + shift);
     }
     place();
+    emit placed();
+}
+
+void ParagraphEditor::changeWidth(double byPt) {
+    const int side = anchorRight() ? -1 : 1;
+    dragFrame(side, {}, true);
+    dragFrame(side, QPointF(side * byPt * m_pxPerPt(), 0), false);
+    if (m_edit) m_edit->setFocus();
+}
+
+bool ParagraphEditor::onlyMoved() const {
+    ParagraphEditor* self = const_cast<ParagraphEditor*>(this);
+    const QPointF by = m_format.offset;
+    self->m_format.offset = {};
+    const bool other = formatChanged();
+    self->m_format.offset = by;
+    return !by.isNull() && !other && text().trimmed() == m_para.text;
 }
 
 void ParagraphEditor::moveBy(QPointF d) {
     m_format.offset += d;
     place();
+    emit placed();
 }
 
 void ParagraphEditor::newLine() {
@@ -722,20 +853,16 @@ void ParagraphEditor::place() {
     const int h = std::max(int(r.height()) + 6, int(std::ceil(m_edit->document()->size().height())) + 4);
     g.setHeight(h);
     const int top = m_para.lines.size() == 1 && !ownWidth ? int(r.center().y() - h / 2.0) : int(r.top()) - 3;
-    if (m_para.rtl) g.moveTopRight(QPoint(int(r.right()) + pad / 2, top));
+    if ((m_format.align & Qt::AlignHorizontal_Mask) == Qt::AlignHCenter && m_edit->lineWrapMode() != QTextEdit::NoWrap) g.moveTopLeft(QPoint(int(r.center().x() - w / 2.0), top));
+    else if (anchorRight()) g.moveTopRight(QPoint(int(r.right()) + pad / 2, top));
     else g.moveTopLeft(QPoint(int(r.left()) - pad / 2, top));
     if (m_edit->geometry() != g) m_edit->setGeometry(g);
-    if (m_widthGrip) {
-        const int gx = m_para.rtl ? g.left() - 7 : g.right() + 2;
-        m_widthGrip->setGeometry(gx, g.top() + 2, 5, std::max(12, g.height() - 4));
-        m_widthGrip->raise();
-    }
+    if (m_frame) m_frame->setGeometry(g.adjusted(-TextFrame::kEdge, -TextFrame::kEdge, TextFrame::kEdge, TextFrame::kEdge));
     if (m_bar) {
-        // at the top of the window, so the words around the text (a table's titles above it) stay in
-        // sight; under the text when the text itself is at the top; kept inside the window
+        // beside the text: over it, or under it when there is no room; kept inside the window
         QWidget* vp = m_edit->parentWidget();
-        QPoint at(m_para.rtl ? g.right() - m_bar->width() : g.left(), 2);
-        if (g.top() < m_bar->height() + 10) at.setY(g.bottom() + 4);
+        const int away = TextFrame::kEdge + 5, over = g.top() - away - m_bar->height(), under = g.bottom() + away;
+        QPoint at(m_para.rtl ? g.right() - m_bar->width() : g.left(), over >= 2 ? over : under + m_bar->height() <= vp->height() ? under : 2);
         at.setX(std::clamp(at.x(), 2, std::max(2, vp->width() - m_bar->width() - 2)));
         m_bar->move(at);
         m_bar->raise();
@@ -754,7 +881,7 @@ void ParagraphEditor::checkFocus() {
 }
 
 bool ParagraphEditor::eventFilter(QObject* o, QEvent* e) {
-    if (o == m_move || o == m_widthGrip) {  // drag the move button to move the paragraph, the grip to widen it
+    if (o == m_move) {  // the button that moves the paragraph
         if (e->type() == QEvent::MouseButtonPress) {
             m_dragFrom = static_cast<QMouseEvent*>(e)->globalPosition().toPoint();
             return true;
@@ -762,8 +889,7 @@ bool ParagraphEditor::eventFilter(QObject* o, QEvent* e) {
         if (e->type() == QEvent::MouseMove && (static_cast<QMouseEvent*>(e)->buttons() & Qt::LeftButton)) {
             const QPoint now = static_cast<QMouseEvent*>(e)->globalPosition().toPoint();
             const QPointF d = QPointF(now - m_dragFrom) / m_pxPerPt();
-            if (o == m_move) moveBy(d);
-            else changeWidth(m_para.rtl ? -d.x() : d.x());
+            moveBy(d);
             m_dragFrom = now;
             return true;
         }

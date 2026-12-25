@@ -132,7 +132,7 @@ private:
     QToolButton* m_heads = nullptr;
     QAction *m_bold = nullptr, *m_italic = nullptr, *m_under = nullptr, *m_bullets = nullptr, *m_numbers = nullptr, *m_letters = nullptr, *m_headRow = nullptr;
     QHash<char, QAction*> m_sides;
-    QToolBar* m_tableBar = nullptr;
+    QToolBar *m_tableBar = nullptr, *m_pointsBar = nullptr;  // (vowel signs)
     QTimer m_later, m_keep;
     QFutureWatcher<compose::Result> m_work;
     compose::Parts m_parts;            // the settings; the body is on the page

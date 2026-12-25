@@ -34,6 +34,11 @@ public:
     bool oldHebrewPage(FPDF_TEXTPAGE page);
     // Is this vowel point drawn as a letter of its own? (Old Mac fonts: it stands under its letter by its place.)
     static bool isPoint(char32_t sign) { return sign >= 0x05B0 && sign <= 0x05C7 && sign != 0x05BE; }
+    static bool isVowel(char32_t sign) { return isPoint(sign) && sign != 0x05C0 && sign != 0x05C3 && sign != 0x05C6; }  // (those three are signs between words)
+    // A vowel sign and the letter that it stands at, by their places: how far they are from belonging together (a holam stands
+    // over the left edge of its letter, the others under it, over it or in it)
+    static double pointAway(char16_t sign, double x, double letterLeft, double letterRight);
+    static QString withPoints(const QString& letter);  // its signs in their usual order: the dot of a shin, a dagesh, the vowel
     // Hebrew fonts may keep each bracket under the code of its pair ("(" is drawn as ")"): does this one?
     static bool bracketIsTurned(FPDF_FONT font, char32_t bracket);
 

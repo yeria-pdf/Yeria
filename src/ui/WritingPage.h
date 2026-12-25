@@ -62,6 +62,7 @@ public:
     void setSide(char align);
     // ---- things
     void insertWords(const QString& s);
+    bool findWords(const QString& s);  // after the cursor; with vowel signs or without them
     void insertThing(const QString& code);   // in the line
     void insertPart(const QString& markup);  // by itself: a picture, a box, a new page ...
     void setCode(int position, const QString& code);
@@ -105,6 +106,7 @@ signals:
     void looked();  // the cursor or what is under it changed
 
 protected:
+    bool event(QEvent* e) override;
     void paintEvent(QPaintEvent* e) override;
     void resizeEvent(QResizeEvent* e) override;
     void changeEvent(QEvent* e) override;

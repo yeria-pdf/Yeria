@@ -633,4 +633,23 @@ char32_t SymbolReader::sign(FPDF_TEXTPAGE page, int index, char32_t code) {
     return sign;
 }
 
+double SymbolReader::pointAway(char16_t sign, double x, double left, double right) {
+    if (sign == 0x05B9) return std::abs(x - left) * 0.9;
+    const double middle = std::abs(x - (left + right) / 2);
+    return x >= left && x <= right ? middle * 0.5 : middle;
+}
+
+QString SymbolReader::withPoints(const QString& s) {
+    QString base, shin, dagesh, vowel, other;
+    for (QChar c : s) {
+        const ushort u = c.unicode();
+        if (u == 0x05C1 || u == 0x05C2) shin += c;
+        else if (u == 0x05BC) dagesh += c;
+        else if ((u >= 0x05B0 && u <= 0x05BB) || u == 0x05C7) vowel += c;
+        else if (c.isMark()) other += c;
+        else base += c;
+    }
+    return base + shin + dagesh + vowel + other;
+}
+
 }  // namespace yeria

@@ -685,10 +685,12 @@ QString PdfDocument::readableRange(int page, int start, int count) const {
 
 // A text for comparing: the letters as they look alike (one kind of quotes and hyphens, plain letters
 // for mathematical ones, a single space)
-static QString alike(const QString& s, bool matchCase) {
+static bool isPoint(QChar c) { return c.unicode() >= 0x0591 && c.unicode() <= 0x05C7 && c.category() == QChar::Mark_NonSpacing; }  // a Hebrew vowel sign
+static QString alike(const QString& s, bool matchCase, bool withoutPoints = false) {
     QString o;
     for (QChar c : s.normalized(QString::NormalizationForm_KC)) {
         const ushort u = c.unicode();
+        if (withoutPoints && isPoint(c)) continue;
         if (u == 0x05F3 || u == 0x2018 || u == 0x2019 || u == 0x00B4 || u == 0x2032 || u == '`') c = '\'';
         else if (u == 0x05F4 || u == 0x201C || u == 0x201D || u == 0x201E || u == 0x2033) c = '"';
         else if ((u >= 0x2010 && u <= 0x2015) || u == 0x05BE || u == 0x00AD || u == 0x2212) c = '-';
@@ -729,10 +731,13 @@ QVector<SearchHit> PdfDocument::search(const QString& query, bool matchCase, boo
     }
     // what has more than letters is also looked for in the lines as they are read (below); its runs of
     // letters and of digits say quickly which pages may have it
-    QString wanted = alike(query, matchCase);
+    // (Hebrew words typed without vowel signs are found in words that have them)
+    const bool bare = std::any_of(query.cbegin(), query.cend(), [](QChar c) { return c.unicode() >= 0x05D0 && c.unicode() <= 0x05EA; }) && std::none_of(query.cbegin(), query.cend(), isPoint);
+    QString wanted = alike(query, matchCase, bare);
     QStringList parts;
     auto isSign = [](QChar c) { return c.script() == QChar::Script_Greek || (c.unicode() >= 0xA1 && !c.isLetterOrNumber() && !c.isSpace()) || (c.unicode() >= 0x2100 && c.unicode() < 0x2E00); };
-    if (std::any_of(wanted.cbegin(), wanted.cend(), [&](QChar c) { return !c.isLetter() || isSign(c); })) {
+    const bool signs = std::any_of(wanted.cbegin(), wanted.cend(), [&](QChar c) { return !c.isLetter() || isSign(c); });
+    if (signs || bare) {
         static const QRegularExpression run(QStringLiteral("\\p{L}+|\\p{N}|[\\x{A1}-\\x{BF}\\x{D7}\\x{F7}\\x{2100}-\\x{2DFF}]"));
         for (auto it = run.globalMatch(wanted); it.hasNext();) parts << it.next().captured();
         wanted.remove(' ');
@@ -766,14 +771,15 @@ QVector<SearchHit> PdfDocument::search(const QString& query, bool matchCase, boo
         // the same words as they are read: "A=0", "(4 נק')" and "R1" can be kept in the file in another order,
         // with other quotes or hyphens, or in mathematical letters
         if (const QString raw = parts.isEmpty() ? QString() : textRange(p, 0, FPDFText_CountChars(tp));
-            !raw.isEmpty() && (hits.isEmpty() || hits.back().page != p || hasRtl(raw))) {
-            const QString page = alike(raw, matchCase);
-            const bool may = std::all_of(parts.cbegin(), parts.cend(), [&](const QString& x) { return page.contains(x); });
+            !raw.isEmpty() && (signs || std::any_of(raw.cbegin(), raw.cend(), isPoint)) && (hits.isEmpty() || hits.back().page != p || hasRtl(raw))) {
+            const QString page = alike(raw, matchCase, bare);
+            // (among vowel signs the letters of a word may be kept apart)
+            const bool may = (bare && std::any_of(raw.cbegin(), raw.cend(), isPoint)) || std::all_of(parts.cbegin(), parts.cend(), [&](const QString& x) { return page.contains(x); });
             for (const layout::Line& l : may ? layout::pageLines(*const_cast<PdfDocument*>(this), p) : QVector<layout::Line>()) {
                 QString line;  // without spaces: where they are differs between files
                 QVector<int> wordAt;
                 for (int w = 0; w < l.words.size(); ++w) {
-                    QString t = alike(l.words[w].text, matchCase);
+                    QString t = alike(l.words[w].text, matchCase, bare);
                     t.remove(' ');
                     line += t;
                     for (int k = 0; k < t.size(); ++k) wordAt << w;

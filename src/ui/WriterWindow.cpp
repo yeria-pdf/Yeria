@@ -8,7 +8,9 @@
 #include "core/PdfDocument.h"
 #include "ui/Busy.h"
 #include "ui/FontChoice.h"
+#include "ui/NiqqudBar.h"
 #include "ui/PdfView.h"
+#include "ui/WordsBar.h"
 #include "ui/WritingPage.h"
 
 #include <QtConcurrent/QtConcurrentRun>
@@ -1060,6 +1062,14 @@ void WriterWindow::createBar() {
     if (Settings::instance().language() == QLatin1String("he") || isRtl()) {
         m_letters = check({}, tr("List with letters"), {}, [this](bool) { m_edit->toggleList(QString::fromUtf8("א.")); });
         m_letters->setIconText(QString::fromUtf8("א. ב."));
+        QAction* points = check({}, tr("Vowel signs"), {}, [this](bool on) {
+            m_pointsBar->setVisible(on);
+            Settings::instance().raw().setValue("write/vowels", on);
+            m_edit->setFocus();
+        });
+        points->setIconText(QString::fromUtf8("בָ"));
+        points->setToolTip(tr("Vowel signs: a row of signs, for the letter beside the cursor"));
+        points->setChecked(Settings::instance().raw().value("write/vowels", false).toBool());
     }
     look->addSeparator();
     // the sides of the page, as they are seen
@@ -1076,6 +1086,16 @@ void WriterWindow::createBar() {
     button(look, "table-export", tr("Table"), {}, tableMenu(this), false);
     add(look, "note", tr("Footnote..."), {}, {}, [this] { insertNote(); });
     add(look, "sparkles", tr("Sign or formula..."), {}, {}, [this] { insertSymbol(); });
+
+    addToolBarBreak();
+    m_pointsBar = addToolBar(tr("Vowel signs"));
+    m_pointsBar->setObjectName(QStringLiteral("writerVowels"));
+    m_pointsBar->setMovable(false);
+    auto* signs = new NiqqudBar(m_pointsBar, {[this] { return m_edit->textCursor(); }, [this](const QTextCursor& c) { m_edit->setTextCursor(c); },
+                                              [e = QPointer<WritingPage>(m_edit)](const QList<QTextEdit::ExtraSelection>& marks) { if (e) e->setExtraSelections(marks); }}, true);  // (the page may be gone when the window closes)
+    m_pointsBar->addWidget(signs);
+    connect(m_edit, &QTextEdit::cursorPositionChanged, signs, &NiqqudBar::follow);
+    m_pointsBar->setVisible(isRtl() && Settings::instance().raw().value("write/vowels", false).toBool());
 
     addToolBarBreak();
     m_tableBar = addToolBar(tr("Table"));
@@ -1607,84 +1627,12 @@ void WriterWindow::editThing(int at) {
     }
 }
 
-// the look of the words, where the mouse is: font and size, and under them bold, italic, underline and colours
+// the look of the words, where the mouse is
 void WriterWindow::wordsMenu(QMenu* m) {
-    auto* w = new QWidget(m);
-    auto* rows = new QVBoxLayout(w);
-    rows->setContentsMargins(8, 6, 8, 6);
-    rows->setSpacing(4);
-    auto* first = new QHBoxLayout;
-    auto* second = new QHBoxLayout;
-    rows->addLayout(first);
-    rows->addLayout(second);
     const auto now = m_edit->state();
-    auto* family = new QComboBox(w);
-    family->setAccessibleName(tr("Font"));
-    family->setToolTip(tr("Font of the selected words"));
-    family->setObjectName(QStringLiteral("menuFont"));
-    family->setModel(m_family->model());
-    family->setMinimumContentsLength(12);
-    family->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    family->setCurrentIndex(family->findText(now.family, Qt::MatchFixedString));
-    if (family->currentIndex() < 0) family->setPlaceholderText(now.family);
-    first->addWidget(family, 1);
-    auto* size = new QComboBox(w);
-    size->setEditable(true);
-    size->setInsertPolicy(QComboBox::NoInsert);
-    size->setObjectName(QStringLiteral("menuSize"));
-    size->setAccessibleName(tr("Size"));
-    size->setToolTip(tr("Size of the selected words"));
-    for (int i = 0; i < m_size->count(); ++i) size->addItem(m_size->itemText(i));
-    size->setMinimumContentsLength(4);
-    size->setEditText(QString::number(std::round(now.size * 10) / 10));
-    first->addWidget(size);
-    connect(family, &QComboBox::activated, this, [this, m, family] {
-        m->close();
-        m_edit->setFamily(family->currentText());
-    });
-    auto sized = [this, m, size] {
-        const double v = size->currentText().toDouble();
-        m->close();
-        if (v > 0) m_edit->setSize(v);
-    };
-    connect(size, &QComboBox::activated, this, sized);
-    connect(size->lineEdit(), &QLineEdit::returnPressed, this, sized);
-    // (these stay open, for more than one)
-    auto button = [&](const QString& icon, const QString& text, bool on, std::function<void(bool)> run) {
-        auto* b = new QToolButton(w);
-        b->setIcon(Icons::get(icon));
-        b->setIconSize({20, 20});
-        b->setAutoRaise(true);
-        b->setCheckable(true);
-        b->setChecked(on);
-        b->setToolTip(text);
-        b->setObjectName(QStringLiteral("menu-") + icon);
-        b->setAccessibleName(text);
-        connect(b, &QToolButton::toggled, this, [run = std::move(run)](bool x) { run(x); });
-        second->addWidget(b);
-    };
-    button("bold", tr("Bold"), now.bold, [this](bool on) { m_edit->setBold(on); });
-    button("italic", tr("Italic"), now.italic, [this](bool on) { m_edit->setItalic(on); });
-    button("underline", tr("Underline"), now.underline, [this](bool on) { m_edit->setUnderlined(on); });
-    second->addSpacing(6);
-    for (const auto& [c, name] : {std::pair<QColor, QString>{QColor("#000000"), tr("Black")}, {QColor("#b3261e"), tr("Red")}, {QColor("#1f4e9e"), tr("Blue")}, {QColor("#1d7a46"), tr("Green")}, {QColor("#c2560a"), tr("Orange")}}) {
-        auto* b = new QToolButton(w);
-        b->setIcon(Icons::colorSwatch(c));
-        b->setAutoRaise(true);
-        b->setToolTip(name);
-        b->setAccessibleName(name);
-        connect(b, &QToolButton::clicked, this, [this, m, c = c] {
-            m->close();
-            m_edit->setInk(c);
-        });
-        second->addWidget(b);
-    }
-    second->addStretch(1);
-    auto* a = new QWidgetAction(m);
-    a->setDefaultWidget(w);
-    QAction* top = m->actions().value(0);
-    m->insertAction(top, a);
-    m->insertSeparator(top);
+    addWordsBar(m, {now.family, now.size, now.bold, now.italic, now.underline}, m_family->model(),
+                {[this](const QString& f) { m_edit->setFamily(f); }, [this](double v) { m_edit->setSize(v); }, [this](bool on) { m_edit->setBold(on); },
+                 [this](bool on) { m_edit->setItalic(on); }, [this](bool on) { m_edit->setUnderlined(on); }, [this](const QColor& c) { m_edit->setInk(c); }});
 }
 
 void WriterWindow::thingMenu(QMenu* m, int at) {
@@ -1892,12 +1840,12 @@ void WriterWindow::find() {
         if (!ok || s.isEmpty()) return;
         m_found = s;
     }
-    if (m_edit->find(m_found)) return;
+    if (m_edit->findWords(m_found)) return;
     QTextCursor c = m_edit->textCursor();  // from the beginning again
     const QTextCursor was = c;
     c.movePosition(QTextCursor::Start);
     m_edit->setTextCursor(c);
-    if (m_edit->find(m_found)) return;
+    if (m_edit->findWords(m_found)) return;
     m_edit->setTextCursor(was);
     statusBar()->showMessage(tr("Not found: %1").arg(m_found), 5000);
 }

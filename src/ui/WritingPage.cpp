@@ -3,6 +3,7 @@
 #include "app/Icons.h"
 #include "app/SpellCheck.h"
 #include "core/Drawing.h"
+#include "ui/NiqqudBar.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -1164,6 +1165,11 @@ bool WritingPage::tab(bool back) {
     return true;
 }
 
+bool WritingPage::event(QEvent* e) {
+    if (e->type() == QEvent::ShortcutOverride && isNiqqudKey(static_cast<QKeyEvent*>(e))) return e->accept(), true;
+    return QTextEdit::event(e);
+}
+
 void WritingPage::keyPressEvent(QKeyEvent* e) {
     if (m_preview) previewTable(0, 0);
     const Qt::KeyboardModifiers mods = e->modifiers() & ~Qt::KeypadModifier;
@@ -1214,6 +1220,16 @@ void WritingPage::insertWords(const QString& s) {
     c.insertText(s, cp::letters(cp::faceOf(currentCharFormat(), m_sheet), m_sheet));
     setTextCursor(c);
     typed();
+}
+
+bool WritingPage::findWords(const QString& s) {
+    if (std::any_of(s.cbegin(), s.cend(), isNiqqud)) return find(s);
+    QString p;
+    for (QChar c : s) {
+        p += QRegularExpression::escape(QString(c));
+        if (c.unicode() >= 0x05D0 && c.unicode() <= 0x05EA) p += QStringLiteral("[\\x{0591}-\\x{05BD}\\x{05BF}-\\x{05C7}]*");
+    }
+    return find(QRegularExpression(p, QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption));
 }
 
 void WritingPage::insertThing(const QString& code) {

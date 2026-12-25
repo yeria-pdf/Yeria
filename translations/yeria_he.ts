@@ -5801,6 +5801,81 @@ Is Ollama installed and running? Or choose Claude.</source>
     </message>
 </context>
 <context>
+    <name>yeria::NiqqudBar</name>
+    <message>
+        <source>Kamatz</source>
+        <translation>קמץ</translation>
+    </message>
+    <message>
+        <source>Patah</source>
+        <translation>פתח</translation>
+    </message>
+    <message>
+        <source>Segol</source>
+        <translation>סגול</translation>
+    </message>
+    <message>
+        <source>Tzere</source>
+        <translation>צירה</translation>
+    </message>
+    <message>
+        <source>Hiriq</source>
+        <translation>חיריק</translation>
+    </message>
+    <message>
+        <source>Holam</source>
+        <translation>חולם</translation>
+    </message>
+    <message>
+        <source>Full holam</source>
+        <translation>חולם מלא</translation>
+    </message>
+    <message>
+        <source>Shuruk</source>
+        <translation>שורוק</translation>
+    </message>
+    <message>
+        <source>Kubutz</source>
+        <translation>קובוץ</translation>
+    </message>
+    <message>
+        <source>Sheva</source>
+        <translation>שווא</translation>
+    </message>
+    <message>
+        <source>Hataf patah</source>
+        <translation>חטף פתח</translation>
+    </message>
+    <message>
+        <source>Hataf segol</source>
+        <translation>חטף סגול</translation>
+    </message>
+    <message>
+        <source>Hataf kamatz</source>
+        <translation>חטף קמץ</translation>
+    </message>
+    <message>
+        <source>Dagesh</source>
+        <translation>דגש</translation>
+    </message>
+    <message>
+        <source>Shin, right</source>
+        <translation>שין ימנית</translation>
+    </message>
+    <message>
+        <source>Sin, left</source>
+        <translation>שין שמאלית</translation>
+    </message>
+    <message>
+        <source>Vowel signs</source>
+        <translation>ניקוד</translation>
+    </message>
+    <message>
+        <source>Without signs</source>
+        <translation>בלי ניקוד</translation>
+    </message>
+</context>
+<context>
     <name>yeria::OcrDialog</name>
     <message>
         <source>Recognize text (OCR)</source>
@@ -6057,12 +6132,20 @@ Is Ollama installed and running? Or choose Claude.</source>
         <translation>ביטול (Esc)</translation>
     </message>
     <message>
+        <source>Vowel signs</source>
+        <translation>ניקוד</translation>
+    </message>
+    <message>
         <source>The document is written in the font "%1", which is not on this computer. Words that you do not change keep it; new letters that the document does not have are written in "%2". Install the font to write with it.</source>
         <translation>המסמך כתוב בגופן "%1", שאינו מותקן במחשב הזה. מילים שלא משנים נשארות בו. אותיות חדשות שאין במסמך נכתבות ב-"%2". כדי לכתוב בגופן המקורי צריך להתקין אותו.</translation>
     </message>
     <message>
         <source>Select words to change only them; with nothing selected the whole paragraph changes.</source>
         <translation>מסמנים מילים כדי לשנות רק אותן; בלי סימון משתנה כל הפסקה.</translation>
+    </message>
+    <message>
+        <source>Drag the frame to move the text; drag the marks at its sides to make it wider or narrower</source>
+        <translation>גוררים את המסגרת כדי להזיז את הטקסט, ואת הסימנים בצדדים כדי להרחיב או להצר</translation>
     </message>
     <message>
         <source>Justify: even on both sides (Ctrl+J)</source>
@@ -6111,10 +6194,6 @@ Is Ollama installed and running? Or choose Claude.</source>
     <message>
         <source>Numbered list (or back to plain lines)</source>
         <translation>רשימה ממוספרת (או חזרה לשורות רגילות)</translation>
-    </message>
-    <message>
-        <source>Drag to make the paragraph wider or narrower</source>
-        <translation>גוררים כדי להרחיב או להצר את הפסקה</translation>
     </message>
     <message>
         <source>As a box: drag, stretch, enlarge or turn the whole text</source>
@@ -6331,6 +6410,14 @@ Open it in your browser?</source>
     <message>
         <source>Flip object</source>
         <translation>היפוך אובייקט</translation>
+    </message>
+    <message>
+        <source>Move text</source>
+        <translation>הזזת טקסט</translation>
+    </message>
+    <message>
+        <source>Text moved</source>
+        <translation>הטקסט הוזז</translation>
     </message>
     <message>
         <source>Resize object</source>
@@ -7794,6 +7881,10 @@ Open them now? After checking them, save them as usual.</source>
         <translation>כותבים משמאל לימין. לחיצה: כתיבה מימין לשמאל.</translation>
     </message>
     <message>
+        <source>Vowel signs</source>
+        <translation>ניקוד</translation>
+    </message>
+    <message>
         <source>Page number</source>
         <translation>מספר עמוד</translation>
     </message>
@@ -9224,6 +9315,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Takes away bold, colours, fonts and sizes from the selected words</source>
         <translation>מוריד מהמילים שנבחרו הדגשה, צבע, גופן וגודל</translation>
+    </message>
+    <message>
+        <source>Vowel signs</source>
+        <translation>ניקוד</translation>
+    </message>
+    <message>
+        <source>Vowel signs: a row of signs, for the letter beside the cursor</source>
+        <translation>ניקוד: שורת סימנים לאות שליד הסמן</translation>
     </message>
     <message>
         <source>Table:</source>

@@ -31,6 +31,7 @@
 #include "ui/PreferencesDialog.h"
 #include "ui/ShortcutsDialog.h"
 #include "ui/WhatsNew.h"
+#include "ui/NiqqudBar.h"
 #include "ui/WriterWindow.h"
 #include "ui/WritingPage.h"
 
@@ -107,6 +108,7 @@ protected:
         }
         const Qt::KeyboardModifiers mods = k->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::MetaModifier);
         if (!(mods & (Qt::ControlModifier | Qt::AltModifier)) || m_busy) return false;
+        if (isNiqqudKey(k)) return false;  // (a vowel sign, typed with the right Alt key)
         // once per key, where it enters the window: a key press with Ctrl that gets this far was not
         // taken by any shortcut (with a Hebrew keyboard Qt matches none, even when the key reads "Z")
         if (!o->isWindowType()) return false;

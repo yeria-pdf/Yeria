@@ -1,4 +1,5 @@
 #include "ui/TextBoxEditor.h"
+#include "ui/NiqqudBar.h"
 
 #include "app/Icons.h"
 #include "app/SpellCheck.h"
@@ -17,6 +18,7 @@
 #include <QPlainTextEdit>
 #include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -32,6 +34,10 @@ public:
     std::function<void()> onFinish, onFocusOut;
 
 protected:
+    bool event(QEvent* e) override {
+        if (e->type() == QEvent::ShortcutOverride && isNiqqudKey(static_cast<QKeyEvent*>(e))) return e->accept(), true;
+        return QPlainTextEdit::event(e);
+    }
     void keyPressEvent(QKeyEvent* e) override {
         if (e->key() == Qt::Key_Escape || ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && (e->modifiers() & Qt::ControlModifier))) {
             if (onFinish) onFinish();
@@ -114,8 +120,11 @@ TextBoxEditor::TextBoxEditor(QWidget* viewport, int page, int replaceIndex, cons
     // its own background: it floats over the (white) page in light and dark themes alike
     bar->setStyleSheet(QStringLiteral("QFrame#yeriaTextBar { background: palette(window); border: 1px solid palette(mid); border-radius: 6px; }"));
     bar->setAccessibleName(tr("Text formatting"));
-    auto* lay = new QHBoxLayout(bar);
-    lay->setContentsMargins(4, 3, 4, 3);
+    auto* both = new QVBoxLayout(bar);
+    both->setContentsMargins(4, 3, 4, 3);
+    both->setSpacing(2);
+    auto* lay = new QHBoxLayout;
+    both->addLayout(lay);
     lay->setSpacing(4);
     m_font = new QFontComboBox(bar);
     onlyEmbeddable(m_font);
@@ -205,8 +214,26 @@ TextBoxEditor::TextBoxEditor(QWidget* viewport, int page, int replaceIndex, cons
         applyStyle();
         focus();
     });
-    for (QToolButton* b : {m_bold, m_italic, color, cover, dir}) b->setMinimumSize(30, 28);
-    for (QWidget* w : std::initializer_list<QWidget*>{m_font, m_size, m_bold, m_italic, color, cover, dir}) lay->addWidget(w);
+    // the vowel signs, in a row of their own under the bar
+    auto* signs = new NiqqudBar(bar, {[this] { return m_edit->textCursor(); }, [this](const QTextCursor& c) { m_edit->setTextCursor(c); },
+                                      [this](const QList<QTextEdit::ExtraSelection>& marks) { if (m_edit) m_edit->setExtraSelections(marks); }}, false);
+    signs->hide();
+    both->addWidget(signs);
+    connect(m_edit, &QPlainTextEdit::cursorPositionChanged, signs, &NiqqudBar::follow);
+    auto* points = new QToolButton(bar);
+    points->setText(QString::fromUtf8("בָ"));
+    points->setToolTip(tr("Vowel signs"));
+    points->setAccessibleName(tr("Vowel signs"));
+    points->setCheckable(true);
+    connect(points, &QToolButton::toggled, this, [this, signs](bool on) {
+        signs->setVisible(on);
+        m_bar->adjustSize();
+        emit changed();
+        focus();
+        signs->follow();
+    });
+    for (QToolButton* b : {m_bold, m_italic, points, color, cover, dir}) b->setMinimumSize(30, 28);
+    for (QWidget* w : std::initializer_list<QWidget*>{m_font, m_size, m_bold, m_italic, points, color, cover, dir}) lay->addWidget(w);
     // a header or footer: what changes from page to page is put in with a button
     if (!m_style.group.isEmpty()) {
         const std::pair<const char*, const char*> fields[] = {

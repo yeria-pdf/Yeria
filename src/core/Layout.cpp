@@ -231,8 +231,9 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
     SymbolReader symbols(page, [geom](const QRectF& r) { return geom.toView(r).normalized(); });
     struct Point {
         int at;  // before this letter
-        double x, baseline;
+        double x, baseline;  // (1e9: not known)
         QString sign;
+        double y = 0;
     };
     QVector<Point> points;
     bool afterPoint = false;
@@ -297,7 +298,8 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
         }
         const unsigned stored = u;
         u = symbols.read(tp, at, u);  // "X" that is drawn as an ohm sign
-        const bool point = u != stored && SymbolReader::isPoint(u);
+        // (a vowel sign goes to the letter that it is drawn at: in the file it may be kept beside another one)
+        const bool point = SymbolReader::isVowel(u) || (u != stored && SymbolReader::isPoint(u));
         if (u == ' ') {
             ++word;
             continue;
@@ -349,11 +351,13 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
             g.top = oy + g.size * 0.78;
         } else if (g.size > across * 3 || g.size < across * 0.3) g.size = across / 1.15;
         if (point) {
-            points.push_back({int(out.size()), (g.left + g.right) / 2, g.baseline, s});
+            double l = 0, rr = 0, b = 0, t = 0;  // (its drawing: the place that it takes in the line is often nothing)
+            const bool ink = FPDFText_GetCharBox(tp, at, &l, &rr, &b, &t) && rr > l;
+            points.push_back({int(out.size()), ink ? (l + rr) / 2 : (g.left + g.right) / 2, u == stored ? 1e9 : g.baseline, s, (r.top + r.bottom) / 2});
             afterPoint = true;
             continue;
         }
-        if (afterPoint && !out.isEmpty() && std::abs(g.left - out.last().right) < out.last().size * 0.12 && std::abs(g.baseline - out.last().baseline) < out.last().size * 0.3)
+        if (afterPoint && !out.isEmpty() && std::min(std::abs(g.left - out.last().right), std::abs(out.last().left - g.right)) < out.last().size * 0.12 && std::abs(g.baseline - out.last().baseline) < out.last().size * 0.3)
             g.word = word = out.last().word;  // (the step back to draw the point is not a space)
         afterPoint = false;
         Q_UNUSED(oy);
@@ -376,14 +380,16 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
     for (const Point& pt : std::as_const(points)) {
         int best = -1;
         double nearest = 1e9;
-        for (int k = std::max(0, pt.at - 6); k < std::min(int(out.size()), pt.at + 7); ++k) {
-            const double away = std::abs((out[k].left + out[k].right) / 2 - pt.x);
-            if (std::abs(out[k].baseline - pt.baseline) < out[k].size * 0.5 && away < nearest) {
+        for (int k = std::max(0, pt.at - 9); k < std::min(int(out.size()), pt.at + 10); ++k) {
+            if (pt.baseline < 1e8 ? std::abs(out[k].baseline - pt.baseline) >= out[k].size * 0.5 : std::abs((out[k].top + out[k].bottom) / 2 - pt.y) >= out[k].size * 0.7) continue;
+            if (pt.baseline >= 1e8 && !(out[k].s[0].unicode() >= 0x05D0 && out[k].s[0].unicode() <= 0x05EA)) continue;
+            const double away = SymbolReader::pointAway(pt.sign[0].unicode(), pt.x, out[k].left, out[k].right);
+            if (away < nearest) {
                 nearest = away;
                 best = k;
             }
         }
-        if (best >= 0 && nearest < out[best].size * 0.6) out[best].s += pt.sign;
+        if (best >= 0 && nearest < out[best].size * 0.6) out[best].s = SymbolReader::withPoints(out[best].s + pt.sign);
     }
     dropDoubledLetters(out);
     joinSpacedLetters(out);

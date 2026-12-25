@@ -385,18 +385,19 @@ TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont) {
             double ox = 0, oy = 0;
             const bool origin = FPDFText_GetCharOrigin(tp, i, &ox, &oy);
             const bool onBaseline = origin ? std::abs(oy - h.m.f) < std::max(1.0, h.size * 0.3) : (cy > mid - half && cy < mid + half);
-            const bool inLine = box && onBaseline && cx > pdfRect.left() - 1 && cx < pdfRect.right() + 1;
+            const bool vowel = SymbolReader::isVowel(c.unicode());  // (it may stand on a line of its own, a little higher or lower)
+            const bool inLine = box && (onBaseline || (vowel && cy > pdfRect.top() - h.size * 0.35 && cy < pdfRect.bottom() + h.size * 0.35)) && cx > pdfRect.left() - 1 && cx < pdfRect.right() + 1;
             if (c.isSpace() || FPDFText_IsGenerated(tp, i) == 1 || !inLine || c.unicode() < 32) {
                 if (!words.last().isEmpty()) words.push_back({});
                 continue;
             }
             const QChar sign(ushort(symbols.read(tp, i, c.unicode())));  // an ohm sign that is stored as "X"
-            if (sign != c && SymbolReader::isPoint(sign.unicode())) {  // a point drawn as a letter of its own
+            if (SymbolReader::isVowel(sign.unicode()) || (sign != c && SymbolReader::isPoint(sign.unicode()))) {  // a point is a drawing of its own: it goes to the letter that it stands at
                 points.push_back({cx, l, r, b, t, QString(sign), QString(c), FPDFText_GetTextObject(tp, i)});
                 afterPoint = true;
                 continue;
             }
-            if (afterPoint && words.size() > 1 && words.last().isEmpty() && std::abs(l - words[words.size() - 2].last().r) < h.size * 0.12) words.removeLast();
+            if (afterPoint && words.size() > 1 && words.last().isEmpty() && std::min(std::abs(l - words[words.size() - 2].last().r), std::abs(words[words.size() - 2].last().l - r)) < h.size * 0.12) words.removeLast();
             afterPoint = false;
             if (c.isMark() && !words.last().isEmpty()) {  // vowel points stay on their letter
                 words.last().last().s += sign;
@@ -407,9 +408,9 @@ TextLine lineAt(PdfDocument& doc, int page, QPointF viewPos, bool anyFont) {
             Glyph* best = nullptr;
             for (auto& w : words)
                 for (Glyph& gl : w)
-                    if (!best || std::abs(gl.x - pt.x) < std::abs(best->x - pt.x)) best = &gl;
+                    if (!best || SymbolReader::pointAway(pt.s[0].unicode(), pt.x, gl.l, gl.r) < SymbolReader::pointAway(pt.s[0].unicode(), pt.x, best->l, best->r)) best = &gl;
             if (!best) continue;
-            best->s += pt.s;
+            best->s = SymbolReader::withPoints(best->s + pt.s);
             best->stored += pt.stored;
         }
         // Formula editors draw letters that stand far apart as one piece: "=" and "=" of "R = 2, R = 8".
@@ -575,7 +576,13 @@ FontLetters fontLetters(FPDF_PAGE page, const PageGeom& g, FPDF_TEXTPAGE tp, con
 
 // Tries `visual` with the object's own font. This changes the object in memory: the caller
 // reloads the page afterwards (PdfCore::closePage), which discards the trial.
+// Hebrew vowel signs
+bool hasPoints(const QString& s) {
+    return std::any_of(s.cbegin(), s.cend(), [](QChar c) { return c.isMark() && c.unicode() >= 0x0591 && c.unicode() <= 0x05C7; });
+}
+
 bool fitsOwnFont(FPDF_PAGE p, FPDF_PAGEOBJECT o, FPDF_FONT font, const FontLetters& all, const QString& visual) {
+    if (hasPoints(visual)) return false;
     if (FPDFFont_GetIsEmbedded(font)) {  // embedded fonts are usually subsets: only glyphs already used are there
         const QSet<QChar> have = all.have.value(font);
         for (QChar c : visual)
@@ -849,10 +856,25 @@ QHash<QPair<int, int>, QChar> drawnBrackets(FPDF_DOCUMENT d) {
     return out;
 }
 
+// "ש" with its dot, "ב" with a dagesh: many fonts have one sign for both, that Unicode knows too (PDFium reads it as two letters)
+QString joinedLetter(const QString& letter) {
+    static const QHash<QString, QString> known = [] {
+        QHash<QString, QString> k;
+        for (ushort u = 0xFB1D; u <= 0xFB4E; ++u)
+            if (const QString apart = QString(QChar(u)).normalized(QString::NormalizationForm_D); apart.size() > 1) k.insert(SymbolReader::withPoints(apart), QString(QChar(u)));
+        return k;
+    }();
+    return known.value(SymbolReader::withPoints(letter), letter);
+}
+
 // Typesets with Qt (bidi, shaping; only the letters used are embedded) into a scratch PDF and
-// puts the result on the page: as ordinary, editable text when `editable`, else as a drawing.
+// puts the result on the page: as ordinary, editable text where its letters allow it, else as a drawing (`text` is what it says).
 // `remove` are the objects being replaced. The caller has taken the undo checkpoint.
-bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVector<int>& remove, bool editable) {
+bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVector<int>& remove, const QString& text) {
+    QString bare = text;
+    bare.removeIf([](QChar c) { return SymbolReader::isVowel(c.unicode()); });
+    const bool pointed = bare.size() != text.size();  // Hebrew with vowel signs: each sign is a small letter with a place of its own
+    bool editable = simpleScript(bare);
     // fresh font names: PDFium matches fonts by name when it writes the page
     const QByteArray tmp = qpdftools::uniqueFontNames(paintToPdf({item}));
     if (tmp.isEmpty()) return false;
@@ -876,11 +898,30 @@ bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVect
     double m[6];
     core->geom(page).stampMatrix(item.viewRect, m);
     removeObjects(edit, remove);
+    if (editable && pointed) {  // a font may draw a letter with its sign as one: then it cannot be written again letter by letter
+        QString drawn, wanted = text;
+        FPDF_TEXTPAGE stp = FPDFText_LoadPage(sp);
+        for (int i = 0; i < (stp ? FPDFText_CountChars(stp) : 0); ++i)
+            if (FPDFText_IsGenerated(stp, i) != 1) drawn += QChar(ushort(FPDFText_GetUnicode(stp, i)));
+        if (stp) FPDFText_ClosePage(stp);
+        for (QString* t : {&drawn, &wanted}) {
+            t->removeIf([](QChar c) { return c.unicode() <= 32 || c.unicode() == 0xA0 || c.hasMirrored() || c.category() == QChar::Other_Format; });
+            std::sort(t->begin(), t->end());
+        }
+        editable = drawn == wanted;
+        if (qEnvironmentVariableIsSet("YERIA_DEBUG_TEXTEDIT")) fprintf(stderr, "pointed: %d letters drawn, %d wanted, same %d\n", int(drawn.size()), int(wanted.size()), int(editable));
+    }
     if (editable) {
         // New text objects in the typeset font. (Objects moved over as they are would keep the
         // scratch page's font resource names, which can collide with the page's own fonts.)
         // Each object's letters in drawing order = sorted by position on the scratch page.
-        QHash<FPDF_PAGEOBJECT, QVector<QPair<double, QString>>> glyphs;
+        struct Drawn {
+            double first;  // where it stands
+            QString second;
+            double y, l, r;
+            bool joined = false;  // one sign of the font for a letter with its dot
+        };
+        QHash<FPDF_PAGEOBJECT, QVector<Drawn>> glyphs;
         QHash<FPDF_PAGEOBJECT, double> baselines;
         FPDF_TEXTPAGE stp = FPDFText_LoadPage(sp);
         const int nc = stp ? FPDFText_CountChars(stp) : 0;
@@ -891,7 +932,17 @@ bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVect
             double x, y;  // the origin: spaces have no box
             if (!o || c.unicode() < 32 || !FPDFText_GetCharOrigin(stp, i, &x, &y)) continue;
             if (c.hasMirrored()) c = brackets.value({int(std::lround(x * 20)), int(std::lround(y * 20))}, c);
-            glyphs[o].push_back({x, QString(c)});
+            double l = x, r = x, b = 0, t = 0;
+            FPDFText_GetCharBox(stp, i, &l, &r, &b, &t);
+            if (pointed && !glyphs[o].isEmpty()) {  // the font has one sign for "ש" with its dot: both have the same place
+                Drawn& last = glyphs[o].last();
+                if (r > l && std::abs(last.l - l) < 1e-3 && std::abs(last.r - r) < 1e-3 && std::abs(last.first - x) < 1e-3 && (SymbolReader::isVowel(c.unicode()) || SymbolReader::isVowel(last.second[0].unicode()))) {
+                    last.second = SymbolReader::withPoints(last.second + c);
+                    last.joined = true;
+                    continue;
+                }
+            }
+            glyphs[o].push_back({x, QString(c), y, l, r});
             baselines[o] = y;
             if (qEnvironmentVariableIsSet("YERIA_DEBUG_TEXTEDIT"))
                 fprintf(stderr, "  glyph obj=%p x=%.2f c=%s gen=%d\n", static_cast<void*>(o), x, QString(c).toUtf8().constData(), FPDFText_IsGenerated(stp, i));
@@ -908,7 +959,7 @@ bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVect
             const double em = st.fs * scaleX;
             // Qt positions glyphs itself (word gaps, kerning). A new piece starts wherever a glyph
             // is not where the font's advance would put it, so those positions are kept.
-            auto flush = [&](const QString& text, double x0) {
+            auto flush = [&](const QString& text, double x0, double y0) {
                 if (text.isEmpty()) return;
                 FPDF_PAGEOBJECT nobj = FPDFPageObj_CreateTextObj(core->doc, st.font, st.fs);
                 if (!nobj) return;
@@ -916,12 +967,37 @@ bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVect
                 FPDFText_SetText(nobj, reinterpret_cast<FPDF_WIDESTRING>(w.c_str()));
                 FS_MATRIX wm = st.m;
                 wm.e = float(x0);
-                wm.f = float(baselines.value(o, st.m.f));
+                wm.f = float(y0);
                 FPDFPageObj_SetMatrix(nobj, &wm);
                 FPDFPageObj_SetFillColor(nobj, st.R, st.G, st.B, st.A);
                 FPDFPageObj_Transform(nobj, m[0], m[1], m[2], m[3], m[4], m[5]);
                 FPDFPage_InsertObject(target, nobj);
             };
+            if (pointed) {
+                // each sign after its letter, from the right to the left: so it is read, and copied, as it was written
+                QVector<Drawn> letters, ordered;
+                for (const Drawn& d : std::as_const(g))
+                    if (!SymbolReader::isVowel(d.second[0].unicode())) letters << d;
+                std::reverse(letters.begin(), letters.end());
+                QVector<QVector<Drawn>> signs(letters.size());
+                for (const Drawn& d : std::as_const(g)) {
+                    if (!SymbolReader::isVowel(d.second[0].unicode())) continue;
+                    int best = -1;
+                    double nearest = 1e9;
+                    for (int k = 0; k < letters.size(); ++k) {
+                        if (letters[k].second[0].isSpace()) continue;
+                        const double away = SymbolReader::pointAway(d.second[0].unicode(), (d.l + d.r) / 2, letters[k].l, letters[k].r);
+                        if (away < nearest) nearest = away, best = k;
+                    }
+                    if (best >= 0) signs[best] << d;
+                    else ordered << d;
+                }
+                for (int k = 0; k < letters.size(); ++k) ordered << letters[k] << signs[k];
+                for (const Drawn& d : std::as_const(ordered))
+                    if (!d.second[0].isSpace()) flush(d.joined ? joinedLetter(d.second) : d.second, d.first, d.y);
+                continue;
+            }
+            const double line = baselines.value(o, st.m.f);
             QString piece;
             double x0 = 0, expect = 0;
             // pieces of right-to-left words are written in reading order (right to left), or a
@@ -942,7 +1018,7 @@ bool placeTypeset(PdfDocument& doc, int page, const StampItem& item, const QVect
             }
             if (!piece.isEmpty()) pieces.push_back({piece, x0});
             if (rtlLetters * 2 > int(g.size())) std::reverse(pieces.begin(), pieces.end());
-            for (const auto& pc : pieces) flush(pc.first, pc.second);
+            for (const auto& pc : pieces) flush(pc.first, pc.second, line);
         }
         // drawn lines (an underline): made anew. (An object moved over remembers the content it came
         // from, and PDFium would write it among the old content of the page, not with the new objects.)
@@ -1220,6 +1296,7 @@ EditResult replaceWords(PdfDocument& doc, const TextLine& line, const QString& v
     };
     const FontLetters letters = fontLetters(p, core->geom(line.page), tp, textObjects(p, tp));
     auto shows = [&](FPDF_PAGEOBJECT o, const QString& w) {
+        if (hasPoints(w)) return false;  // vowel signs are put under and over their letters: that takes a font that is shaped
         FPDF_FONT font = FPDFTextObj_GetFont(o);
         // a point that is a letter of its own in this font cannot be written under another letter
         const auto own = letters.storedAs.constFind(font);
@@ -1500,7 +1577,7 @@ EditResult replaceWords(PdfDocument& doc, const TextLine& line, const QString& v
         placeTypeset(doc, line.page,
                      typesetItem(line.page, {word}, font, fontSize, line.color, line.rtl, left, width, line.baselineY, 0,
                                  line.rtl ? Qt::AlignRight : Qt::AlignLeft),
-                     {}, simpleScript(word));
+                     {}, word);
     }
     doc.notifyPageChanged(line.page);
     return missing.isEmpty() ? EditResult::SameFont : EditResult::NewFont;
@@ -1561,7 +1638,7 @@ EditResult replaceLine(PdfDocument& doc, const TextLine& line, const QString& ne
     if (!placeTypeset(doc, line.page,
                       typesetItem(line.page, {newText}, font, fontSize, line.color, line.rtl, left, width, line.baselineY, 0,
                                   line.rtl ? Qt::AlignRight : Qt::AlignLeft),
-                      line.objects, simpleScript(newText)))
+                      line.objects, newText))
         return EditResult::Failed;
     doc.notifyPageChanged(line.page);
     return EditResult::NewFont;
@@ -1702,6 +1779,8 @@ Paragraph paragraphAtImpl(PdfDocument& doc, int page, QPointF viewPos, bool with
         // (the middles agree much better than either edge)
         const double c = c1 - c0, le = l1 - l0, re = r1 - r0;
         para.centered = le > size * 1.5 && re > size * 1.5 && (c < size * 0.8 || c < std::min(le, re) * 0.5);
+        // (two short lines of nearly the same length, one under the other in the middle of the page)
+        para.centered = para.centered || (std::min(le, re) > size * 0.35 && c < size * 0.12);
     }
     // a line that ends well before the edge ended there on purpose: it stays a line of its own
     para.text.clear();
@@ -1989,6 +2068,7 @@ EditResult wrapInOwnFonts(PdfDocument& doc, const Paragraph& para, const QString
         dropUnwritable(letters, doc.handle(), p, all, text);
     }
     auto shows = [&](FPDF_PAGEOBJECT o, const QString& w) {
+        if (hasPoints(w)) return false;  // vowel signs are put under and over their letters: that takes a font that is shaped
         FPDF_FONT font = FPDFTextObj_GetFont(o);
         if (!FPDFFont_GetIsEmbedded(font)) return true;
         const QSet<QChar> have = letters.have.value(font);
@@ -2202,7 +2282,7 @@ EditResult wrapInOwnFonts(PdfDocument& doc, const Paragraph& para, const QString
     edit.commit();
     for (const Similar& w : std::as_const(others)) {
         const double x = g.toView(QPointF(w.x, 0)).x();
-        placeTypeset(doc, page, typesetItem(page, {w.word}, similar, similarSize, para.lines.first().color, para.rtl, x - 1, w.width + 2, w.y, 0, Qt::AlignLeft), {}, true);
+        placeTypeset(doc, page, typesetItem(page, {w.word}, similar, similarSize, para.lines.first().color, para.rtl, x - 1, w.width + 2, w.y, 0, Qt::AlignLeft), {}, w.word);
     }
     doc.notifyPageChanged(page);
     return others.isEmpty() ? EditResult::SameFont : EditResult::NewFont;
@@ -2548,7 +2628,7 @@ EditResult replaceParagraph(PdfDocument& doc, const Paragraph& para, const QStri
         PageEdit edit(doc, para.page());
         removeObjects(edit, remove);
         edit.commit();
-    } else if (!placeTypeset(doc, para.page(), typesetRich(para.page(), spec, left, baseline), remove, simpleScript(text))) {
+    } else if (!placeTypeset(doc, para.page(), typesetRich(para.page(), spec, left, baseline), remove, text)) {
         return EditResult::Failed;
     }
     doc.notifyPageChanged(para.page());
