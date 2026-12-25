@@ -175,7 +175,52 @@ void ThumbnailPanel::dragEnterEvent(QDragEnterEvent* e) {
     }
 }
 
+// The nearest place between two pages (people aim at the space between them, where there is no page under the mouse)
+int ThumbnailPanel::slotAt(QPoint pos, QRect* line) const {
+    if (count() == 0) return 0;
+    auto rect = [this](int i) { return visualRect(model()->index(i, 0)); };
+    int best = 0;
+    double least = 1e18;
+    for (int i = 0; i < count(); ++i) {
+        const QRect r = rect(i);
+        const double dx = std::max({0, r.left() - pos.x(), pos.x() - r.right()}), dy = std::max({0, r.top() - pos.y(), pos.y() - r.bottom()});
+        if (const double d = dx * dx + dy * dy * 4; d < least) {  // (rather in the same row)
+            least = d;
+            best = i;
+        }
+    }
+    const QRect r = rect(best);
+    const bool oneBelowTheOther = count() < 2 || rect(1).top() > rect(0).center().y();
+    const bool rtl = isRightToLeft();
+    const bool after = oneBelowTheOther ? pos.y() > r.center().y() : rtl ? pos.x() < r.center().x() : pos.x() > r.center().x();
+    if (line) {
+        const int away = 5;
+        if (oneBelowTheOther) *line = QRect(r.left(), after ? r.bottom() + away - 2 : r.top() - away - 1, r.width(), 4);
+        else *line = QRect(after != rtl ? r.right() + away - 1 : r.left() - away - 2, r.top(), 4, r.height());
+        if (line->left() < 0) line->moveLeft(0);
+        if (line->top() < 0) line->moveTop(0);
+    }
+    return best + (after ? 1 : 0);
+}
+
+void ThumbnailPanel::paintEvent(QPaintEvent* e) {
+    QListWidget::paintEvent(e);
+    if (m_dropLine.isNull()) return;
+    QPainter p(viewport());
+    p.fillRect(m_dropLine, palette().highlight());
+}
+
+void ThumbnailPanel::dragLeaveEvent(QDragLeaveEvent* e) {
+    m_dropLine = QRect();
+    viewport()->update();
+    QListWidget::dragLeaveEvent(e);
+}
+
 void ThumbnailPanel::dragMoveEvent(QDragMoveEvent* e) {
+    if (e->source() == this || !pdfUrls(e->mimeData()).isEmpty()) {
+        slotAt(e->position().toPoint(), &m_dropLine);
+        viewport()->update();
+    }
     if (e->source() == this) {
         QListWidget::dragMoveEvent(e);
         e->accept();
@@ -185,14 +230,9 @@ void ThumbnailPanel::dragMoveEvent(QDragMoveEvent* e) {
 }
 
 void ThumbnailPanel::dropEvent(QDropEvent* e) {
-    QPoint pos = e->position().toPoint();
-    QModelIndex idx = indexAt(pos);
-    int target = idx.isValid() ? idx.row() : count();
-    if (idx.isValid()) {
-        QRect r = visualRect(idx);
-        bool after = isRightToLeft() ? pos.x() < r.center().x() : pos.x() > r.center().x();
-        if (after) ++target;
-    }
+    const int target = slotAt(e->position().toPoint());
+    m_dropLine = QRect();
+    viewport()->update();
     if (e->source() == this) {
         QList<int> sel = selectedPages();
         int before = int(std::count_if(sel.begin(), sel.end(), [target](int p) { return p < target; }));

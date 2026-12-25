@@ -275,6 +275,29 @@ private:
             say(QStringLiteral("  not in the menu: ") + arg);
             return 0;
         }
+        // files held over a place, and let go: "files over|drop NAME x y FILE" (dragging itself waits for the real mouse of the computer)
+        if (cmd == QLatin1String("files")) {
+            const QStringList v = arg.split(' ');
+            for (QWidget* w : QApplication::allWidgets()) {
+                auto* a = qobject_cast<QAbstractScrollArea*>(w);
+                if (!a || !w->isVisible() || w->accessibleName() != v.value(1)) continue;
+                auto* data = new QMimeData;
+                data->setUrls({QUrl::fromLocalFile(v.mid(4).join(' '))});
+                const QPoint at(v.value(2).toInt(), v.value(3).toInt());
+                QDragEnterEvent in(at, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(a->viewport(), &in);
+                QDragMoveEvent over(at, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(a->viewport(), &over);
+                if (v.value(0) == QLatin1String("drop")) {
+                    QDropEvent drop(at, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(a->viewport(), &drop);
+                }
+                data->deleteLater();
+                return 1500;
+            }
+            say(QStringLiteral("  nothing is called: ") + v.value(1));
+            return 0;
+        }
         // a hand on the mouse: as Windows gives it, with all that a click does besides (the focus moves, the button is held).
         // "hand press|drag|release|click NAME x y"
         if (cmd == QLatin1String("hand")) {
@@ -362,7 +385,7 @@ private:
             m_at = int(m_lines.size());
             return 0;
         }
-        static const QStringList anywhere{"action", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse", "hand"};  // (the home page too)
+        static const QStringList anywhere{"action", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse", "hand", "files"};  // (the home page too)
         const bool overWindow = QApplication::activeModalWidget() && (cmd == QLatin1String("type") || cmd == QLatin1String("press"));
         if (!view() && !anywhere.contains(cmd) && !overWindow) {
             say(QStringLiteral("  no document"));

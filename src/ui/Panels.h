@@ -40,6 +40,8 @@ protected:
     void dropEvent(QDropEvent* e) override;
     void dragEnterEvent(QDragEnterEvent* e) override;
     void dragMoveEvent(QDragMoveEvent* e) override;
+    void dragLeaveEvent(QDragLeaveEvent* e) override;
+    void paintEvent(QPaintEvent* e) override;
     void contextMenuEvent(QContextMenuEvent* e) override;
     void resizeEvent(QResizeEvent* e) override;
     void scrollContentsBy(int dx, int dy) override;
@@ -52,6 +54,8 @@ private slots:
     void onPageChanged(int page);
 
 private:
+    int slotAt(QPoint pos, QRect* line = nullptr) const;  // before which page something dropped here goes, and where that is shown
+    QRect m_dropLine;
     QPointer<PdfDocument> m_doc;
     QTimer m_timer;
     int m_thumbWidth = 110;
