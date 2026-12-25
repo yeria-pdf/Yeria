@@ -78,6 +78,7 @@ private:
     void select(int from, int to);
     void setPath(const QString& path);
     bool save(bool askWhere);
+    void saveAsTemplate();
     bool isRtl() const { return m_edit_rtl(); }
     bool m_edit_rtl() const;
     void showState();  // of the cursor, on the buttons

@@ -8166,6 +8166,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Документ пишется в Yeria</translation>
     </message>
     <message>
+        <source>Templates of your own</source>
+        <translation>Собственные шаблоны</translation>
+    </message>
+    <message>
+        <source>The letter paper of your office, from Word or a PDF, with its logo: Write a document &gt; Add a template. Or press "Save as a template" while writing.</source>
+        <translation>Фирменный бланк из Word или PDF, вместе с логотипом: Написать документ &gt; Добавить шаблон. Или нажмите «Сохранить как шаблон» во время работы.</translation>
+    </message>
+    <message>
         <source>Hebrew vowel signs</source>
         <translation>Огласовки иврита</translation>
     </message>
@@ -8513,6 +8521,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Link...</source>
         <translation>Ссылка...</translation>
+    </message>
+    <message>
+        <source>The template was added. Look at the picture: some things may be in other places than in your file. To correct it: start writing, change what is needed, and press "Save as a template".</source>
+        <translation>Шаблон добавлен. Посмотрите на картинку: кое-что может стоять не там, где в вашем файле. Чтобы исправить: начните писать, измените что нужно и нажмите «Сохранить как шаблон».</translation>
     </message>
     <message>
         <source>Number of a clause...</source>
@@ -9351,12 +9363,96 @@ Open them now? After checking them, save them as usual.</source>
         <translation>рубль</translation>
     </message>
     <message>
+        <source>My template</source>
+        <translation>Мой шаблон</translation>
+    </message>
+    <message>
+        <source>What will the template be called?</source>
+        <translation>Как назвать шаблон?</translation>
+    </message>
+    <message>
+        <source>There is already a template called "%1".</source>
+        <translation>Шаблон с названием «%1» уже есть.</translation>
+    </message>
+    <message>
+        <source>Put the new one in its place</source>
+        <translation>Заменить его новым</translation>
+    </message>
+    <message>
+        <source>Another name</source>
+        <translation>Другое название</translation>
+    </message>
+    <message>
+        <source>Choose a document that will be a template</source>
+        <translation>Выберите документ, который станет шаблоном</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.docx *.dotx)</source>
+        <translation>Документы (*.pdf *.docx *.dotx)</translation>
+    </message>
+    <message>
+        <source>This file could not be opened. If it has a password, remove it first (Protect &gt; Remove security).</source>
+        <translation>Не удалось открыть этот файл. Если у него есть пароль, сначала снимите его (Защита &gt; Снять защиту).</translation>
+    </message>
+    <message>
+        <source>Reading the document...</source>
+        <translation>Чтение документа...</translation>
+    </message>
+    <message>
+        <source>There are no words in this file. If it is a scan, open it and use Tools &gt; Recognize text (OCR) first.</source>
+        <translation>В этом файле нет слов. Если это скан, сначала откройте его и выберите Инструменты &gt; Распознать текст (OCR).</translation>
+    </message>
+    <message>
+        <source>The template could not be saved.</source>
+        <translation>Не удалось сохранить шаблон.</translation>
+    </message>
+    <message>
+        <source>My templates</source>
+        <translation>Мои шаблоны</translation>
+    </message>
+    <message>
+        <source>Yeria's templates</source>
+        <translation>Шаблоны Yeria</translation>
+    </message>
+    <message>
+        <source>Add a template...</source>
+        <translation>Добавить шаблон...</translation>
+    </message>
+    <message>
+        <source>A document of yours, PDF or Word, that new documents will begin from</source>
+        <translation>Ваш документ, PDF или Word, с которого будут начинаться новые</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Переименовать...</translation>
+    </message>
+    <message>
+        <source>The template was added. New documents can begin from it.</source>
+        <translation>Шаблон добавлен. С него можно начинать новые документы.</translation>
+    </message>
+    <message>
+        <source>Delete the template "%1"?</source>
+        <translation>Удалить шаблон «%1»?</translation>
+    </message>
+    <message>
+        <source>Documents that were written from it stay as they are.</source>
+        <translation>Документы, написанные с него, останутся как есть.</translation>
+    </message>
+    <message>
         <source>The document</source>
         <translation>Документ</translation>
     </message>
     <message>
         <source>This is how it will be printed. A click on the page goes back to writing in that place.</source>
         <translation>Так это будет напечатано. Щелчок по странице возвращает к письму в этом месте.</translation>
+    </message>
+    <message>
+        <source>The template "%1" was saved. To begin a new document from it: Write a document &gt; My templates.</source>
+        <translation>Шаблон «%1» сохранён. Чтобы начать с него новый документ: Написать документ &gt; Мои шаблоны.</translation>
+    </message>
+    <message>
+        <source>The date in it will always be the day on which the new document is written.</source>
+        <translation>Дата в нём всегда будет днём, когда пишется новый документ.</translation>
     </message>
     <message>
         <source>Save what you have written in "%1"?</source>
@@ -9377,6 +9473,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Save, and open the PDF in a tab of its own: to print, send, sign or fill in</source>
         <translation>Сохранить и открыть PDF в отдельной вкладке: печатать, отправить, подписать, заполнить</translation>
+    </message>
+    <message>
+        <source>Save as a template</source>
+        <translation>Сохранить как шаблон</translation>
+    </message>
+    <message>
+        <source>New documents will be able to begin from this one: the same logo, address, font and design</source>
+        <translation>Новые документы смогут начинаться с этого: тот же логотип, адрес, шрифт и оформление</translation>
     </message>
     <message>
         <source>Larger, with a name...</source>

@@ -12,12 +12,16 @@
 //
 //   yeria-corpustest paragraphs <folder>
 //       a paragraph of each page written anew: does it keep its font, its edges and its letters?
+//   yeria-corpustest templates <folder> <outdir>
+//       each file made into a template (compose::fromPages): its first page, and beside it that of a document made from it
 //   yeria-corpustest content <folder> [edit]
 //       is every page's content followed as PDFium reads it (PageEdit)? With "edit", also changes a
 //       word on the first pages and says how the rest of the page looks
 //
 // values.json maps a label to the text to type (made by a language model, or by hand); labels
 // without a value get a plain one.
+#include "core/Compose.h"
+#include "core/ComposeFrom.h"
 #include "core/Convert.h"
 #include "core/FormDetect.h"
 #include "core/Layout.h"
@@ -599,6 +603,43 @@ int fields(const QString& folder, const QString& outDir) {
 
 }  // namespace
 
+static int makeTemplates(const QString& folder, const QString& outDir) {
+    QDir().mkpath(outDir);
+    int n = 0, made = 0;
+    QDirIterator it(folder, {QStringLiteral("*.pdf")}, QDir::Files);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        PdfDocument::OpenStatus st;
+        const auto doc = PdfDocument::open(f, {}, &st);
+        if (!doc || doc->pageCount() > 12) continue;
+        ++n;
+        const QString dir = outDir + QStringLiteral("/%1").arg(n, 3, 10, QChar('0'));
+        QDir().mkpath(dir);
+        const QString source = compose::fromPages(*doc, dir);
+        compose::Options o;
+        o.baseDir = dir;
+        o.byName = true;
+        const compose::Result r = source.isEmpty() ? compose::Result() : compose::write(source, o);
+        QFile t(dir + QStringLiteral("/text.txt"));
+        if (t.open(QIODevice::WriteOnly)) t.write(source.toUtf8());
+        const auto again = r.ok() ? PdfDocument::fromData(r.pdf, {}, &st) : nullptr;
+        const QImage a = doc->render(0, 1.2), b = again ? again->render(0, 1.2) : QImage();
+        QImage both(a.width() + std::max(b.width(), 200) + 20, std::max(a.height(), b.height()), QImage::Format_RGB32);
+        both.fill(QColor(255, 0, 255));
+        QPainter p(&both);
+        p.drawImage(0, 0, a);
+        p.drawImage(a.width() + 20, 0, b);
+        p.end();
+        both.save(outDir + QStringLiteral("/%1.png").arg(n, 3, 10, QChar('0')));
+        if (again) ++made;
+        printf("%03d %s: %d pages -> %d, %d not understood\n", n, QFileInfo(f).fileName().toUtf8().constData(), doc->pageCount(), again ? again->pageCount() : 0, int(r.problems.size()));
+        for (const auto& x : r.problems) printf("      %d %s\n", x.line, x.text.toUtf8().constData());
+        fflush(stdout);
+    }
+    printf("%d files, %d became templates\n", n, made);
+    return 0;
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -607,6 +648,7 @@ int main(int argc, char** argv) {
     initPdfium();
     const QStringList a = app.arguments();
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("content")) return checkContent(QString::fromLocal8Bit(argv[2]), argc > 3);
+    if (argc >= 4 && QString::fromLocal8Bit(argv[1]) == QLatin1String("templates")) return makeTemplates(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("paragraphs")) return checkParagraphs(QString::fromLocal8Bit(argv[2]));
     if (a.size() >= 4 && a[1] == QLatin1String("labels")) return findLabels(a[2], a[3]);
     if (a.size() >= 4 && a[1] == QLatin1String("fields")) return fields(a[2], a[3]);

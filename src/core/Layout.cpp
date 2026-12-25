@@ -364,7 +364,9 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
         int flags = 0;
         const unsigned long len = FPDFText_GetFontInfo(tp, at, name, sizeof name, &flags);
         const QString fontName = len > 1 ? QString::fromUtf8(name) : QString();
-        g.bold = FPDFText_GetFontWeight(tp, at) >= 600 || fontName.contains(QLatin1String("Bold"), Qt::CaseInsensitive) ||
+        // ("David-0-700": Qt and wkhtmltopdf write the weight at the end of the name)
+        static const QRegularExpression weight(QStringLiteral("-\\d+-[6-9]00$"));
+        g.bold = FPDFText_GetFontWeight(tp, at) >= 600 || fontName.contains(weight) || fontName.contains(QLatin1String("Bold"), Qt::CaseInsensitive) ||
                  fontName.contains(QLatin1String("Black"), Qt::CaseInsensitive);
         g.italic = (flags & (1 << 6)) || fontName.contains(QLatin1String("Italic"), Qt::CaseInsensitive) ||
                    fontName.contains(QLatin1String("Oblique"), Qt::CaseInsensitive);

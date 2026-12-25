@@ -3,8 +3,11 @@
 #include "app/Icons.h"
 #include "app/Settings.h"
 #include "app/ShownPath.h"
+#include "core/ComposeFrom.h"
 #include "core/ComposeMarks.h"
+#include "core/Convert.h"
 #include "core/Drawing.h"
+#include "core/OwnTemplates.h"
 #include "core/PdfDocument.h"
 #include "ui/Busy.h"
 #include "ui/FontChoice.h"
@@ -284,9 +287,97 @@ QString quoted(QString s) { return s.trimmed().replace('"', QString::fromUtf8("×
 // ===================================================================== choosing what to write
 namespace {
 
-QPixmap firstPages(const compose::Template& t, QSize box, qreal dpr) {
+QString templatesRoot() { return QFileInfo(Settings::instance().raw().fileName()).absolutePath() + QStringLiteral("/templates"); }
+
+// The name for a template of the user's (empty: not now). When there is one with this name, `over` is its folder
+QString askTemplateName(QWidget* asker, const QString& suggested, QString* over) {
+    QString name = suggested;
+    for (;;) {
+        QInputDialog d(asker);
+        d.setWindowTitle(WriterWindow::tr("My template"));
+        d.setLabelText(WriterWindow::tr("What will the template be called?"));
+        d.setTextValue(name);
+        d.setOkButtonText(WriterWindow::tr("Save"));
+        d.setCancelButtonText(WriterWindow::tr("Cancel"));
+        d.resize(std::max(420, d.sizeHint().width()), d.sizeHint().height());
+        if (d.exec() != QDialog::Accepted) return {};
+        name = d.textValue().simplified();
+        if (name.isEmpty()) continue;
+        over->clear();
+        for (const auto& t : owntemplates::all(templatesRoot()))
+            if (t.name == name) *over = t.dir;
+        if (over->isEmpty()) return name;
+        QMessageBox box(QMessageBox::Question, WriterWindow::tr("My template"), WriterWindow::tr("There is already a template called \"%1\".").arg(name), QMessageBox::NoButton, asker);
+        QPushButton* yes = box.addButton(WriterWindow::tr("Put the new one in its place"), QMessageBox::AcceptRole);
+        box.addButton(WriterWindow::tr("Another name"), QMessageBox::RejectRole);
+        box.exec();
+        if (box.clickedButton() == yes) return name;
+    }
+}
+
+// A document of the user's becomes a template: a PDF that was written in Yeria as it is, from another PDF or a Word file the
+// words. Returns its folder (empty: nothing was made); `plain`: only the words were taken
+QString templateFromFile(QWidget* asker, bool* plain) {
+    *plain = false;
+    const QString file = QFileDialog::getOpenFileName(asker, WriterWindow::tr("Choose a document that will be a template"), Settings::instance().lastDirectory(),
+                                                      WriterWindow::tr("Documents (*.pdf *.docx *.dotx)"));
+    if (file.isEmpty()) return {};
+    Settings::instance().setLastDirectory(QFileInfo(file).absolutePath());
+    const QString title = WriterWindow::tr("My template");
+    const QString dir = QDir::tempPath() + QStringLiteral("/yeria-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QDir().mkpath(dir);
+    struct Clean {
+        QString d;
+        ~Clean() { QDir(d).removeRecursively(); }
+    } clean{dir};
+    QString source, error;
+    QString pdf = file;
+    if (QFileInfo(file).suffix().compare(QLatin1String("pdf"), Qt::CaseInsensitive) != 0) {
+        // as Word itself shows it, with the logo and the lines at the head and the foot; without Word, only the words
+        pdf.clear();
+        if (convert::officeAvailable(convert::OfficeApp::Word)) {
+            const QString made = dir + QStringLiteral("/pages.pdf");
+            if (runBusy(asker, WriterWindow::tr("Reading the document..."), [file, made] { return convert::officeToPdf(file, made); })) pdf = made;
+        }
+        if (pdf.isEmpty()) {
+            *plain = true;
+            source = runBusy(asker, WriterWindow::tr("Reading the document..."), [file, &error] { return convert::docxToMarkdown(file, &error); });
+            if (!source.trimmed().isEmpty()) {
+                compose::Parts p = compose::split(compose::templates(Settings::instance().language()).first().source);
+                p.body = source;
+                source = compose::join(p);
+            }
+        }
+    }
+    if (!pdf.isEmpty()) {
+        PdfDocument::OpenStatus st;
+        const std::shared_ptr<PdfDocument> doc = PdfDocument::open(pdf, {}, &st);
+        if (!doc) {
+            QMessageBox::warning(asker, title, WriterWindow::tr("This file could not be opened. If it has a password, remove it first (Protect > Remove security)."));
+            return {};
+        }
+        source = compose::takeOut(*doc, dir);
+        if (source.isEmpty()) {
+            *plain = true;
+            source = runBusy(asker, WriterWindow::tr("Reading the document..."), [doc, dir] { return compose::fromPages(*doc, dir); });
+        }
+    }
+    if (source.trimmed().isEmpty()) {
+        QMessageBox::warning(asker, title, error.isEmpty() ? WriterWindow::tr("There are no words in this file. If it is a scan, open it and use Tools > Recognize text (OCR) first.") : error);
+        return {};
+    }
+    QString over;
+    const QString name = askTemplateName(asker, QFileInfo(file).completeBaseName(), &over);
+    if (name.isEmpty()) return {};
+    const QString made = owntemplates::add(templatesRoot(), name, source, dir, over);
+    if (made.isEmpty()) QMessageBox::warning(asker, title, WriterWindow::tr("The template could not be saved."));
+    return made;
+}
+
+QPixmap firstPages(const compose::Template& t, const QString& pictures, QSize box, qreal dpr) {
     compose::Options o;
     o.draft = true;
+    o.baseDir = pictures;
     o.byName = true;
     const compose::Result r = compose::write(t.source, o);
     PdfDocument::OpenStatus st;
@@ -315,7 +406,9 @@ QPixmap firstPages(const compose::Template& t, QSize box, qreal dpr) {
 }  // namespace
 
 WriterWindow* WriterWindow::start(QWidget* asker) {
-    const auto list = compose::templates(Settings::instance().language());
+    const auto ready = compose::templates(Settings::instance().language());
+    QVector<owntemplates::Own> own;
+    static constexpr char kLast[] = "writer/lastTemplate";
     QDialog d(asker);
     d.setWindowTitle(tr("Write a new document"));
     auto* lay = new QVBoxLayout(&d);
@@ -333,16 +426,56 @@ WriterWindow* WriterWindow::start(QWidget* asker) {
     kinds->setFont(lf);
     kinds->setSpacing(3);
     kinds->setMinimumWidth(QFontMetrics(lf).averageCharWidth() * 38);
-    for (const auto& t : list) kinds->addItem(t.name);
-    kinds->setMinimumWidth(std::max(kinds->minimumWidth(), kinds->sizeHintForColumn(0) + 40));
-    row->addWidget(kinds, 1);
+    // the user's own first, then those of Yeria; an item knows its number: 0, 1.. of Yeria's, -1, -2.. of the user's
+    auto fill = [&](const QString& choose) {
+        const QSignalBlocker quiet(kinds);
+        kinds->clear();
+        own = owntemplates::all(templatesRoot());
+        auto head = [&](const QString& text) {
+            auto* i = new QListWidgetItem(text, kinds);
+            i->setFlags(Qt::NoItemFlags);
+            QFont f = kinds->font();
+            f.setPointSizeF(f.pointSizeF() * 0.85);
+            f.setBold(true);
+            i->setFont(f);
+            i->setForeground(kinds->palette().color(QPalette::PlaceholderText));
+        };
+        QListWidgetItem* at = nullptr;
+        auto item = [&](const QString& name, int number, const QString& id) {
+            auto* i = new QListWidgetItem(name, kinds);
+            i->setData(Qt::UserRole, number);
+            i->setData(Qt::UserRole + 1, id);
+            if (id == choose) at = i;
+        };
+        if (!own.isEmpty()) head(tr("My templates"));
+        for (int k = 0; k < own.size(); ++k) item(own[k].name, -1 - k, QFileInfo(own[k].dir).fileName());
+        if (!own.isEmpty()) head(tr("Yeria's templates"));
+        for (int k = 0; k < ready.size(); ++k) item(ready[k].name, k, ready[k].id);
+        for (int k = 0; !at; ++k)
+            if (kinds->item(k)->flags() & Qt::ItemIsSelectable) at = kinds->item(k);
+        kinds->setCurrentItem(at);
+    };
+    fill(Settings::instance().raw().value(kLast).toString());
+    kinds->setMinimumWidth(std::max(kinds->minimumWidth(), std::min(480, kinds->sizeHintForColumn(0) + 40)));
+    auto* side = new QVBoxLayout;
+    side->addWidget(kinds, 1);
+    auto* tools = new QHBoxLayout;
+    auto* plus = new QPushButton(Icons::get("plus"), tr("Add a template..."), &d);
+    plus->setToolTip(tr("A document of yours, PDF or Word, that new documents will begin from"));
+    auto* name = new QPushButton(Icons::get("pencil"), tr("Rename..."), &d);
+    auto* gone = new QPushButton(Icons::get("trash"), tr("Delete"), &d);
+    for (QPushButton* b : {plus, name, gone}) b->setAutoDefault(false), tools->addWidget(b);
+    tools->addStretch(1);
+    side->addLayout(tools);
+    row->addLayout(side, 1);
     auto* picture = new QLabel(&d);
-    const QSize box(420, 300);
+    const QSize box(420, 400);
     picture->setFixedSize(box);
     picture->setAlignment(Qt::AlignCenter);
     row->addWidget(picture);
     lay->addLayout(row, 1);
-    auto* say = new QLabel(tr("Everything can be changed afterwards. The PDF that you save can be opened here again and written on."), &d);
+    const QString usual = tr("Everything can be changed afterwards. The PDF that you save can be opened here again and written on.");
+    auto* say = new QLabel(usual, &d);
     say->setWordWrap(true);
     lay->addWidget(say);
     auto* bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
@@ -351,17 +484,71 @@ WriterWindow* WriterWindow::start(QWidget* asker) {
     connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     connect(kinds, &QListWidget::itemActivated, &d, &QDialog::accept);
-    QHash<int, QPixmap> seen;
-    connect(kinds, &QListWidget::currentRowChanged, &d, [&](int i) {
-        if (i < 0) return;
-        if (!seen.contains(i)) seen.insert(i, firstPages(list[i], box, d.devicePixelRatioF()));
-        picture->setPixmap(seen[i]);
-        picture->setAccessibleName(list[i].name);
+    QHash<QString, QPixmap> seen;
+    auto show = [&] {
+        const QListWidgetItem* i = kinds->currentItem();
+        const bool any = i && (i->flags() & Qt::ItemIsSelectable);
+        d.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->setEnabled(any);
+        const int k = any ? i->data(Qt::UserRole).toInt() : 0;
+        name->setVisible(any && k < 0);
+        gone->setVisible(any && k < 0);
+        if (!any) return;
+        const QString id = i->data(Qt::UserRole + 1).toString();
+        if (!seen.contains(id))
+            seen.insert(id, k >= 0 ? firstPages(ready[k], {}, box, d.devicePixelRatioF())
+                                   : firstPages({id, own[-1 - k].name, owntemplates::begin(own[-1 - k])}, own[-1 - k].dir, box, d.devicePixelRatioF()));
+        picture->setPixmap(seen[id]);
+        picture->setAccessibleName(i->text());
+    };
+    connect(kinds, &QListWidget::currentRowChanged, &d, [&](int) {
+        say->setText(usual);
+        show();
     });
-    kinds->setCurrentRow(0);
+    connect(plus, &QPushButton::clicked, &d, [&] {
+        bool plain = false;
+        const QString made = templateFromFile(&d, &plain);
+        if (made.isEmpty()) return;
+        fill(QFileInfo(made).fileName());
+        show();
+        say->setText(plain ? tr("The template was added. Look at the picture: some things may be in other places than in your file. To correct it: start writing, change what is needed, and press \"Save as a template\".")
+                           : tr("The template was added. New documents can begin from it."));
+        kinds->setFocus();
+    });
+    connect(name, &QPushButton::clicked, &d, [&] {
+        const int k = kinds->currentItem()->data(Qt::UserRole).toInt();
+        if (k >= 0) return;
+        const owntemplates::Own t = own[-1 - k];
+        bool ok = false;
+        const QString to = QInputDialog::getText(&d, tr("My template"), tr("What will the template be called?"), QLineEdit::Normal, t.name, &ok).simplified();
+        if (!ok || to.isEmpty() || to == t.name) return;
+        if (std::any_of(own.cbegin(), own.cend(), [&](const auto& o) { return o.name == to; })) {
+            QMessageBox::information(&d, tr("My template"), tr("There is already a template called \"%1\".").arg(to));
+            return;
+        }
+        owntemplates::rename(t, to);
+        fill(QFileInfo(t.dir).fileName());
+        show();
+    });
+    connect(gone, &QPushButton::clicked, &d, [&] {
+        const int k = kinds->currentItem()->data(Qt::UserRole).toInt();
+        if (k >= 0) return;
+        QMessageBox sure(QMessageBox::Question, tr("My template"), tr("Delete the template \"%1\"?").arg(own[-1 - k].name), QMessageBox::NoButton, &d);
+        sure.setInformativeText(tr("Documents that were written from it stay as they are."));
+        QPushButton* yes = sure.addButton(tr("Delete"), QMessageBox::DestructiveRole);
+        sure.setDefaultButton(sure.addButton(tr("Cancel"), QMessageBox::RejectRole));
+        sure.exec();
+        if (sure.clickedButton() != yes) return;
+        owntemplates::remove(templatesRoot(), own[-1 - k]);
+        fill({});
+        show();
+    });
+    show();
     kinds->setFocus();
-    if (d.exec() != QDialog::Accepted || kinds->currentRow() < 0) return nullptr;
-    return new WriterWindow(list[kinds->currentRow()].source, newFolder());
+    if (d.exec() != QDialog::Accepted || !kinds->currentItem() || !(kinds->currentItem()->flags() & Qt::ItemIsSelectable)) return nullptr;
+    Settings::instance().raw().setValue(kLast, kinds->currentItem()->data(Qt::UserRole + 1));
+    const int k = kinds->currentItem()->data(Qt::UserRole).toInt();
+    const QString dir = newFolder();
+    return new WriterWindow(k >= 0 ? ready[k].source : owntemplates::begin(own[-1 - k], dir), dir);
 }
 
 WriterWindow* WriterWindow::continueDocument(const PdfDocument& doc, const QString& path) {
@@ -806,6 +993,20 @@ bool WriterWindow::save(bool askWhere) {
     return true;
 }
 
+void WriterWindow::saveAsTemplate() {
+    QString over;
+    const QString name = askTemplateName(this, this->name(), &over);
+    if (name.isEmpty()) return;
+    const QString made = owntemplates::add(templatesRoot(), name, source(), m_dir, over);
+    if (made.isEmpty()) {
+        QMessageBox::warning(this, tr("My template"), tr("The template could not be saved."));
+        return;
+    }
+    Settings::instance().raw().setValue("writer/lastTemplate", QFileInfo(made).fileName());
+    QMessageBox::information(this, tr("My template"), tr("The template \"%1\" was saved. To begin a new document from it: Write a document > My templates.").arg(name) +
+                                                          (owntemplates::datesTaken(source()) != source() ? QStringLiteral("\n\n") + tr("The date in it will always be the day on which the new document is written.") : QString()));
+}
+
 void WriterWindow::closeEvent(QCloseEvent* e) {
     if (m_dirty) {
         QMessageBox box(QMessageBox::Question, tr("Save"), tr("Save what you have written in \"%1\"?").arg(name()), QMessageBox::NoButton, this);
@@ -850,6 +1051,7 @@ void WriterWindow::createBar() {
     add(bar, "file-export", tr("Open as PDF"), tr("Save, and open the PDF in a tab of its own: to print, send, sign or fill in"), QKeySequence::Print, [this] {
         if ((!m_dirty && !m_path.isEmpty()) || save(false)) emit showPdf(m_path);
     });
+    add(bar, "copy", tr("Save as a template"), tr("New documents will be able to begin from this one: the same logo, address, font and design"), {}, [this] { saveAsTemplate(); });
     add(bar, "settings", tr("Page and font..."), tr("Paper, margins, font, columns, page numbers"), {}, [this] { pageSettings(); });
     bar->addSeparator();
 

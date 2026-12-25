@@ -37,6 +37,8 @@ static QList<Version> releases() {
              {"pencil", WhatsNewDialog::tr("Write a document in Yeria"),
               WhatsNewDialog::tr("A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, "
                                  "formulas and signs. Each document is a tab, beside the home page and the open PDF files.")},
+             {"copy", WhatsNewDialog::tr("Templates of your own"),
+              WhatsNewDialog::tr("The letter paper of your office, from Word or a PDF, with its logo: Write a document > Add a template. Or press \"Save as a template\" while writing.")},
              {"wand", WhatsNewDialog::tr("Hebrew vowel signs"),
               WhatsNewDialog::tr("While writing a document or editing a PDF, a row of signs for the letter at the cursor, and signs for all the words at once, from a dictionary that is on your computer. "
                                  "Where a word has several readings, the right button gives them.")},

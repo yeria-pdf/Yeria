@@ -8118,6 +8118,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>כותבים מסמך ביריעה</translation>
     </message>
     <message>
+        <source>Templates of your own</source>
+        <translation>תבניות משלכם</translation>
+    </message>
+    <message>
+        <source>The letter paper of your office, from Word or a PDF, with its logo: Write a document &gt; Add a template. Or press "Save as a template" while writing.</source>
+        <translation>דף הלוגו של המשרד, מוורד או מ-PDF, עם הלוגו: כתיבת מסמך &gt; הוספת תבנית. אפשר גם ללחוץ על "שמירה כתבנית" בזמן הכתיבה.</translation>
+    </message>
+    <message>
         <source>Hebrew vowel signs</source>
         <translation>ניקוד</translation>
     </message>
@@ -8462,6 +8470,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Link...</source>
         <translation>קישור...</translation>
+    </message>
+    <message>
+        <source>The template was added. Look at the picture: some things may be in other places than in your file. To correct it: start writing, change what is needed, and press "Save as a template".</source>
+        <translation>התבנית נוספה. כדאי להסתכל בתמונה: ייתכן שדברים מסוימים לא נמצאים בדיוק במקום שלהם בקובץ. כדי לתקן: מתחילים לכתוב, משנים מה שצריך, ולוחצים על "שמירה כתבנית".</translation>
     </message>
     <message>
         <source>Number of a clause...</source>
@@ -9298,12 +9310,96 @@ Open them now? After checking them, save them as usual.</source>
         <translation>רובל</translation>
     </message>
     <message>
+        <source>My template</source>
+        <translation>תבנית שלי</translation>
+    </message>
+    <message>
+        <source>What will the template be called?</source>
+        <translation>איך לקרוא לתבנית?</translation>
+    </message>
+    <message>
+        <source>There is already a template called "%1".</source>
+        <translation>כבר יש תבנית בשם "%1".</translation>
+    </message>
+    <message>
+        <source>Put the new one in its place</source>
+        <translation>להחליף אותה בחדשה</translation>
+    </message>
+    <message>
+        <source>Another name</source>
+        <translation>שם אחר</translation>
+    </message>
+    <message>
+        <source>Choose a document that will be a template</source>
+        <translation>בחירת מסמך שיהיה תבנית</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.docx *.dotx)</source>
+        <translation>מסמכים (*.pdf *.docx *.dotx)</translation>
+    </message>
+    <message>
+        <source>This file could not be opened. If it has a password, remove it first (Protect &gt; Remove security).</source>
+        <translation>אי אפשר לפתוח את הקובץ הזה. אם יש לו סיסמה, צריך קודם להסיר אותה (הגנה &gt; הסרת אבטחה).</translation>
+    </message>
+    <message>
+        <source>Reading the document...</source>
+        <translation>קורא את המסמך...</translation>
+    </message>
+    <message>
+        <source>There are no words in this file. If it is a scan, open it and use Tools &gt; Recognize text (OCR) first.</source>
+        <translation>אין מילים בקובץ הזה. אם זו סריקה, פותחים אותה וקודם מפעילים כלים &gt; זיהוי טקסט (OCR).</translation>
+    </message>
+    <message>
+        <source>The template could not be saved.</source>
+        <translation>לא היה אפשר לשמור את התבנית.</translation>
+    </message>
+    <message>
+        <source>My templates</source>
+        <translation>התבניות שלי</translation>
+    </message>
+    <message>
+        <source>Yeria's templates</source>
+        <translation>התבניות של יריעה</translation>
+    </message>
+    <message>
+        <source>Add a template...</source>
+        <translation>הוספת תבנית...</translation>
+    </message>
+    <message>
+        <source>A document of yours, PDF or Word, that new documents will begin from</source>
+        <translation>מסמך שלכם, PDF או וורד, שמסמכים חדשים יתחילו ממנו</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>שינוי שם...</translation>
+    </message>
+    <message>
+        <source>The template was added. New documents can begin from it.</source>
+        <translation>התבנית נוספה. אפשר להתחיל ממנה מסמכים חדשים.</translation>
+    </message>
+    <message>
+        <source>Delete the template "%1"?</source>
+        <translation>למחוק את התבנית "%1"?</translation>
+    </message>
+    <message>
+        <source>Documents that were written from it stay as they are.</source>
+        <translation>מסמכים שכבר נכתבו ממנה נשארים כמו שהם.</translation>
+    </message>
+    <message>
         <source>The document</source>
         <translation>המסמך</translation>
     </message>
     <message>
         <source>This is how it will be printed. A click on the page goes back to writing in that place.</source>
         <translation>כך זה יודפס. לחיצה על הדף מחזירה לכתיבה באותו מקום.</translation>
+    </message>
+    <message>
+        <source>The template "%1" was saved. To begin a new document from it: Write a document &gt; My templates.</source>
+        <translation>התבנית "%1" נשמרה. כדי להתחיל ממנה מסמך חדש: כתיבת מסמך &gt; התבניות שלי.</translation>
+    </message>
+    <message>
+        <source>The date in it will always be the day on which the new document is written.</source>
+        <translation>התאריך שבה יהיה תמיד היום שבו כותבים את המסמך החדש.</translation>
     </message>
     <message>
         <source>Save what you have written in "%1"?</source>
@@ -9324,6 +9420,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Save, and open the PDF in a tab of its own: to print, send, sign or fill in</source>
         <translation>שמירה, ופתיחת ה-PDF בלשונית משלו: להדפסה, לשליחה, לחתימה או למילוי</translation>
+    </message>
+    <message>
+        <source>Save as a template</source>
+        <translation>שמירה כתבנית</translation>
+    </message>
+    <message>
+        <source>New documents will be able to begin from this one: the same logo, address, font and design</source>
+        <translation>מסמכים חדשים יוכלו להתחיל מהמסמך הזה: אותו לוגו, כתובת, גופן ועיצוב</translation>
     </message>
     <message>
         <source>Larger, with a name...</source>

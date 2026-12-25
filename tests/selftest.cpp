@@ -27,6 +27,8 @@
 #include "core/RenderWorker.h"
 #include "core/Signer.h"
 #include "core/Stamper.h"
+#include "core/ComposeFrom.h"
+#include "core/OwnTemplates.h"
 #include "core/TextEdit.h"
 #include "core/Tools.h"
 #include "core/TrueType.h"
@@ -2357,6 +2359,50 @@ lang: he
         d->undo();
         check(std::abs(endOf() - before) < 0.1 && d->search(QStringLiteral("ועוד אחד"), false, false).isEmpty(), "and one step back undoes it");
         check(r != textedit::EditResult::Failed && now.lines.size() == 3 && is.runs.size() == was.runs.size() && is.color == was.color && !is.bold, QStringLiteral("an item of a list grows in its line, and nothing else changes (%1 lines, %2 runs)").arg(now.lines.size()).arg(is.runs.size()));
+    }
+
+    // ---- templates of the user's own
+    {
+        QTemporaryDir root, pics, to;
+        QImage logo(40, 20, QImage::Format_RGB32);
+        logo.fill(Qt::blue);
+        logo.save(pics.filePath(QStringLiteral("logo.png")));
+        logo.save(pics.filePath(QStringLiteral("other.png")));
+        const QString src = QStringLiteral("---\ntitle: old\nlang: he\n---\n![](logo.png){width=2cm}\n\n{align=end}\n3 בינואר 2020\n\nתאריך: 03.01.2020\n\nנפגשנו ב-03.01.2020 במשרד.\n");
+        const QString made = owntemplates::add(root.path(), QStringLiteral(" מכתב  המשרד "), src, pics.path());
+        auto list = owntemplates::all(root.path());
+        check(!made.isEmpty() && list.size() == 1 && list[0].name == QStringLiteral("מכתב המשרד") && QFile::exists(made + QStringLiteral("/logo.png")) && !QFile::exists(made + QStringLiteral("/other.png")), "a template of the user's, with its picture");
+        const QString text = owntemplates::begin(list.value(0), to.path());
+        const QDate d = QDate::currentDate();
+        check(QFile::exists(to.filePath(QStringLiteral("logo.png"))) && text.contains(QLocale(QLocale::Hebrew).toString(d, QStringLiteral("\nd 'ב'MMMM yyyy\n"))) &&
+                  text.contains(QStringLiteral("תאריך: %1.%2.%3").arg(d.day()).arg(d.month()).arg(d.year())) && text.contains(QStringLiteral("נפגשנו ב-03.01.2020 במשרד")) && !text.contains(QLatin1String("%TODAY")),
+              "a date that stands alone is the date of today, a date in a sentence stays");
+        const QString again = owntemplates::add(root.path(), QStringLiteral("מכתב המשרד"), QStringLiteral("אחר"), {}, made);
+        list = owntemplates::all(root.path());
+        check(list.size() == 1 && list[0].dir == again && owntemplates::rename(list[0], QStringLiteral("ב")) && owntemplates::all(root.path()).value(0).name == QStringLiteral("ב"), "put in the place of the old one, and given another name");
+        check(!owntemplates::remove(root.path(), {pics.path(), {}}) && QDir(pics.path()).exists() && owntemplates::remove(root.path(), list[0]) && owntemplates::all(root.path()).isEmpty(), "deleted, and nothing else is");
+    }
+
+    // ---- a letter that was made elsewhere, read from how it looks
+    {
+        QTemporaryDir pics, out;
+        QImage logo(200, 100, QImage::Format_RGB32);
+        logo.fill(QColor(200, 30, 30));
+        logo.save(pics.filePath(QStringLiteral("logo.png")));
+        compose::Options o;
+        o.baseDir = pics.path();
+        const auto made = compose::write(QStringLiteral("---\nlang: he\nfont: David\nsize: 12\nfooter-center: עמותה לדוגמה\n---\n![](logo.png){width=40mm}\n\n{align=center size=20 b color=#1f4a8a}\nשם המשרד\n\n{align=center}\nטלפון 03-0000000 | office@example.com\n\n{align=end}\n25.12.2026\n\nשלום רב,\n\n"
+                                                        "{border=all head-fill=#1f4e9e}\n| פריט | מחיר |\n|---|---|\n| לחם | 14 |\n\n1. ראשון\n2. שני\n\nבברכה,\n\nועד הבית\n"), o);
+        PdfDocument::OpenStatus st;
+        auto d = PdfDocument::fromData(made.pdf, {}, &st);
+        const QString s = d ? compose::fromPages(*d, out.path()) : QString();
+        const compose::Parts p = compose::split(s);
+        check(QFile::exists(out.filePath(QStringLiteral("picture-1.png"))) && s.contains(QLatin1String("![](picture-1.png){width=40mm}")), "its logo");
+        check(p.value(QStringLiteral("footer-center")) == QStringLiteral("עמותה לדוגמה") && p.value(QStringLiteral("font")) == QLatin1String("David") && p.value(QStringLiteral("size")) == QLatin1String("12"), "the line at its foot, its font");
+        check(s.contains(QRegularExpression(QStringLiteral("\\{align=center size=20 b color=#1f4a8a[^}]*\\}\\nשם המשרד\\n"))) && s.contains(QRegularExpression(QStringLiteral("\\{align=end[^}]*\\}\\n25\\.12\\.2026"))), "where its words stand, their size and colour");
+        check(s.contains(QStringLiteral("טלפון 03-0000000 | office@example.com")), "the phone number beside its word");
+        check(s.contains(QStringLiteral("fill=#1f4e9e")) && s.contains(QStringLiteral("\n1. ראשון\n2. שני\n")) && s.contains(QRegularExpression(QStringLiteral("בברכה,\\s*\\\\?\\s*(?:\\{[^}]*\\})?\\s*ועד הבית"))), "a table, a list, a greeting and a name");
+        check(compose::write(s, {out.path(), true, false}).ok(), "and a document is made from it");
     }
 
     // ---- a rectangle is not a text box, and it is taken by its line
