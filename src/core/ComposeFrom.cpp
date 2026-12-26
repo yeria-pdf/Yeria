@@ -181,9 +181,70 @@ QString fromPages(PdfDocument& doc, const QString& dir) {
         for (const auto& l : lines) left = std::min(left, l.rect.left()), right = std::max(right, l.rect.right());
         lineOf << lines;
         QVector<Block> all;
-        for (const Block& b : std::as_const(pages[p].blocks)) all += apart(b, lines, left, right);
+        for (const Block& b : std::as_const(pages[p].blocks))
+            if (b.stream > 0) all << b;
+            else all += apart(b, lines, left, right);
         for (Block& b : all) numbersFirst(b);
         pages[p].blocks = all;
+    }
+
+    // ---- a page of the Talmud: a text in the middle, and two around it
+    if (pages.first().streams >= 3) {
+        const layout::Page& page = pages.first();
+        QMap<int, int> letters;
+        QMap<int, QRectF> where;
+        for (const Block& b : page.blocks)
+            if (b.stream > 0) letters[b.stream] += int(b.text.size()), where[b.stream] = where[b.stream].united(b.rect);
+        // (the first is read first, then the two around it from the right, and then the notes in the margins)
+        QVector<int> others;
+        for (int k : {2, 3})
+            if (letters.contains(k)) others << k;
+        const bool talmud = others.size() >= 2 && where[1].left() > std::min(where[others[0]].left(), where[others[1]].left()) - 2 && where[1].right() < std::max(where[others[0]].right(), where[others[1]].right()) + 2;
+        if (talmud) {
+            const QVector<int> three{1, others[0], others[1]};
+            QString text[3], head, rest;
+            double size[3] = {0, 0, 0}, top = 1e9;
+            for (const Block& b : page.blocks)
+                if (three.contains(b.stream)) top = std::min(top, b.rect.top());
+            for (int p = 0; p < pages.size(); ++p)
+                for (const Block& b : std::as_const(pages[p].blocks)) {
+                    if (b.kind == Block::Kind::Image || b.kind == Block::Kind::Table || b.text.trimmed().isEmpty()) continue;
+                    const int k = int(three.indexOf(b.stream));
+                    QString words = marked(b, false);
+                    if (b.kind == Block::Kind::ListItem) words.prepend(b.marker + ' ');
+                    if (looksLikeSign(words)) words.prepend(QStringLiteral("{/}"));
+                    if (k >= 0 && b.stream > 0) {
+                        text[k] += (text[k].isEmpty() ? QString() : QStringLiteral("\n\n")) + words;
+                        if (size[k] == 0) size[k] = b.size;
+                    } else if (p == 0 && b.rect.bottom() <= top + 2) head += (head.isEmpty() ? QString() : QStringLiteral("   ")) + plain(b.text.simplified());
+                    else rest += QStringLiteral("\n\n") + words;
+                }
+            Parts parts;
+            parts.set(QStringLiteral("lang"), QStringLiteral("he"));
+            const QRectF all = where[1].united(where[others[0]]).united(where[others[1]]);
+            const QSizeF paper = page.size;
+            parts.set(QStringLiteral("page"), QStringLiteral("%1x%2").arg(qRound(paper.width() / kMm)).arg(qRound(paper.height() / kMm)));
+            auto mm = [](double v) { return QString::number(qRound(std::clamp(v / kMm, 8.0, 60.0))); };
+            parts.set(QStringLiteral("margins"), QStringList{mm(all.top()), mm(paper.width() - all.right()), QStringLiteral("14"), mm(all.left())}.join(' '));
+            QString font;
+            int widest = 0;
+            for (auto it = page.fonts.begin(); it != page.fonts.end(); ++it)
+                if (const QString f = textedit::installedFamily(it.key()); !f.isEmpty() && it.value() > widest && !f.contains(QLatin1String("Rashi"))) widest = it.value(), font = f;
+            // (a font of a few words is not the font of the page)
+            int allLetters = 0;
+            for (int n : page.fonts) allLetters += n;
+            parts.set(QStringLiteral("font"), font.isEmpty() || widest < allLetters / 5 ? QStringLiteral("David") : font);
+            parts.set(QStringLiteral("size"), number(size[0]));
+            if (!head.isEmpty()) parts.set(QStringLiteral("header-center"), head);
+            parts.set(QStringLiteral("header-size"), number(size[0]));
+            parts.set(QStringLiteral("header-color"), QStringLiteral("#000000"));
+            const QString letter = rashiFont().isEmpty() ? QString() : QStringLiteral("font=\"%1\" ").arg(rashiFont());
+            parts.body = QStringLiteral("::: gemara גמרא {size=%1}\n%2\n:::\n\n::: rashi רש\"י {%3size=%4}\n%5\n:::\n\n::: tosafot תוספות {%3size=%6}\n%7\n:::\n")
+                             .arg(number(size[0]), text[0], letter, number(size[1]), text[1], number(size[2]), text[2]);
+            // the notes in the margins, after it
+            if (!rest.trimmed().isEmpty()) parts.body += QStringLiteral("\n---page---\n\n::: small\n") + rest.trimmed() + QStringLiteral("\n:::\n");
+            return join(parts);
+        }
     }
 
     // ---- the paper, and what is at its foot

@@ -1112,6 +1112,11 @@ void WriterWindow::createBar() {
     item(insert, "list-numbers", tr("Table of contents"), [this] { m_edit->insertPart(QStringLiteral("[toc]")); });
     item(insert, "columns", tr("Two columns from here"), [this] { m_edit->insertPart(QStringLiteral("[columns 2]")); });
     item(insert, "align-justified", tr("One column from here"), [this] { m_edit->insertPart(QStringLiteral("[columns 1]")); });
+    if (Settings::instance().language() == QLatin1String("he"))
+        item(insert, "file-text", tr("Page of Gemara (Rashi and Tosafot around it)"), [this] {
+            const QString font = compose::rashiFont().isEmpty() ? QString() : QStringLiteral("font=\"%1\" ").arg(compose::rashiFont());
+            m_edit->insertPart(QStringLiteral("::: gemara גמרא {size=14}\n\n:::\n\n::: rashi רש\"י {%1size=10}\n\n:::\n\n::: tosafot תוספות {%1size=10}\n\n:::").arg(font));
+        });
     insert->addSeparator();
     QMenu* boxes = insert->addMenu(Icons::get("square"), tr("Coloured box"));
     for (const auto& [kind, name] : {std::pair<QString, QString>{"tip", tr("Blue: good to know")}, {"warn", tr("Orange: a warning")}, {"calc", tr("Green: an example")}, {"frame", tr("A frame")}})
@@ -2172,7 +2177,15 @@ void WriterWindow::pageSettings() {
     auto* hr = text(f4, tr("Header, on the &right:"), QStringLiteral("header-right"));
     auto* hc = text(f4, tr("Header, in the &middle:"), QStringLiteral("header-center"));
     auto* hl = text(f4, tr("Header, on the &left:"), QStringLiteral("header-left"));
-    auto* hint = new QLabel(tr("{title} is the name of the document, and {chapter} the heading of the page."), &d);
+    // a page of Gemara: the number of its leaf
+    const bool gemara = source().contains(QLatin1String("\n::: gemara"));
+    QLineEdit* leaf = nullptr;
+    if (gemara) {
+        leaf = text(f4, tr("The first &leaf (daf):"), QStringLiteral("daf"));
+        if (leaf->text().isEmpty()) leaf->setText(QString::fromUtf8("ב"));
+        tabs->setCurrentIndex(tabs->count() - 1);
+    }
+    auto* hint = new QLabel(tr("{title} is the name of the document, and {chapter} the heading of the page.") + (gemara ? QLatin1Char(' ') + tr("{daf} is the leaf and its side.") : QString()), &d);
     hint->setWordWrap(true);
     f4->addRow(hint);
     auto* hrule = check(f4, tr("A line under the &header"), isYes("header-rule", false));
@@ -2194,6 +2207,7 @@ void WriterWindow::pageSettings() {
     const QString noteFontWas = noteFamily->currentFont().family();
     const QString headFontWas = headFamily->currentFont().family();
     if (d.exec() != QDialog::Accepted) return;
+    if (leaf) p.set(QStringLiteral("daf"), leaf->text().trimmed());
 
     auto yn = [](bool on) { return on ? QStringLiteral("yes") : QStringLiteral("no"); };
     auto n = [](double v) { return QString::number(v); };

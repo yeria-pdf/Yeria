@@ -25,6 +25,8 @@ Statements that the licenses ask for
   of LibTIFF).
 - The Public Suffix List inside Qt6Network.dll is covered by the Mozilla Public License 2.0. Its source is in the
   qtbase archive named above, and at https://github.com/publicsuffix/list
+- The font Noto Rashi Hebrew: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew), under the
+  SIL Open Font License 1.1 (noto-rashi/OFL.txt).
 - The files concrt140.dll, msvcp140*.dll and vcruntime140*.dll are the Microsoft Visual C++ runtime, Copyright (c)
   Microsoft Corporation. They are not covered by the GPL. They are Distributable Code of Microsoft Visual Studio 2026,
   given here only for running Yeria, under the terms of microsoft/VISUAL-CPP-RUNTIME.txt.

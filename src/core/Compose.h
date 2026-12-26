@@ -24,6 +24,8 @@
 //   $$ formula $$       ![caption](picture.png){width=12cm alt=".."}
 //   ```draw {caption=".." alt=".." width=12cm}  ...commands of core/Drawing.h...  ```
 //   ::: tip | warn | calc | frame | center | small  title      ...      :::
+//   ::: gemara ... :::   ::: rashi ... :::   ::: tosafot ... :::    a page of the Talmud: the first in the middle, the others
+//               around it; {size=.. font=".." leading=..} after the name. In the header {daf} is the leaf ("ב."), from the setting "daf: ב"
 //   in a line: **bold** *italic* __underlined__ $V_{REF} = 2.5 V$ ^[a footnote] [words](#heading or https://..)
 //   {size=16 color=#a00 font="Guttman Rashi" b}words{/}     \  at the end of a line: a new line
 //   {field name=".." w=40mm|*}  {check name=".."}  {digits name=".." n=9}  {line w=40mm|*}  {cell name=".."} (the whole cell)
@@ -99,6 +101,7 @@ QString join(const Parts& parts);
 // never used, clauses that are mentioned and are not there, a word written twice, a bracket that is not closed
 QVector<Problem> review(const QString& source);
 
+QString rashiFont();  // the letters of Rashi: the font that comes with Yeria (empty: there is none)
 QString hebrewNumber(int n);  // 1: א, 15: טו, 16: טז, 344: שמד
 
 // The beginning of a new document, with explanations in the language of the program

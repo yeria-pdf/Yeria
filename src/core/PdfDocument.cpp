@@ -610,7 +610,7 @@ QString PdfDocument::textRange(int page, int start, int count) const {
     if (got == count + 1) {
         SymbolReader symbols(m_core->page(page), [g = m_core->geom(page)](const QRectF& r) { return g.toView(r).normalized(); });
         for (int i = 0; i < count; ++i)
-            if (buf[i] > ' ' && FPDFText_GetUnicode(tp, start + i) == buf[i]) buf[i] = ushort(symbols.read(tp, start + i, buf[i]));
+            if ((buf[i] > ' ' || FPDFText_HasUnicodeMapError(tp, start + i) == 1) && FPDFText_GetUnicode(tp, start + i) == buf[i]) buf[i] = ushort(symbols.read(tp, start + i, buf[i]));
     }
     return fromUtf16Buffer(buf);
 }

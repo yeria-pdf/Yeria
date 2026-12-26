@@ -36,6 +36,10 @@ struct Line {
     bool italic = false;
     bool rtl = false;
     QVector<WordBox> words;  // in reading order
+    // a page of several texts side by side (a text in the middle and its commentaries around it, a newspaper): which of
+    // them this line belongs to, in the order they are read (0: none), and the column it stands in
+    int stream = 0;
+    double colLeft = -1, colRight = -1;
 };
 
 struct TableCell {
@@ -66,6 +70,8 @@ struct Block {
     bool italic = false;
     bool rtl = false;
     QImage image;  // Kind::Image
+    int stream = 0;           // the text it belongs to, on a page of several (Line::stream)
+    QRectF column;            // and where that text stands around it
     bool background = false;  // Kind::Image: a picture behind the text of the page (a designed page)
     // Kind::Table (text holds all cell text, for searching and counting)
     int rows = 0, cols = 0;
@@ -78,6 +84,7 @@ struct Page {
     QSizeF size;  // points
     QHash<QString, int> fonts;  // the font families of its text, and how many letters each has
     double gutter = -1;  // the middle of the empty strip between two columns of text
+    int streams = 0;     // several texts side by side (Line::stream); the blocks are one text after the other
     QVector<Block> blocks;
 };
 

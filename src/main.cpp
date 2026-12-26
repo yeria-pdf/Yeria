@@ -1,6 +1,7 @@
 ﻿// Yeria - free, open source PDF editor.
 #include "core/Niqqud.h"
 #include "app/Icons.h"
+#include "core/Compose.h"
 #include "app/Settings.h"
 #include "app/ShellIntegration.h"
 #include "core/WordAddin.h"
@@ -44,6 +45,7 @@ static bool forwardToRunningInstance(const QStringList& files) {
 int main(int argc, char* argv[]) {
     QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
+    compose::rashiFont();  // (the font of Rashi's letters is known to all the lists of fonts)
     QApplication::setApplicationName(QStringLiteral("Yeria"));
     QApplication::setOrganizationName(QStringLiteral("Yeria"));
     QApplication::setApplicationVersion(QStringLiteral(YERIA_VERSION));

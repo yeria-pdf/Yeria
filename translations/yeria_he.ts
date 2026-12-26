@@ -57,6 +57,10 @@
         <translation>סוג לא מוכר של חלק: %1</translation>
     </message>
     <message>
+        <source>in a page of Gemara there are only words: tables and pictures come before it or after it</source>
+        <translation>בדף גמרא יש רק מילים: טבלאות ותמונות שמים לפניו או אחריו</translation>
+    </message>
+    <message>
         <source>a link leads to a heading that is not there: %1</source>
         <translation>קישור מוביל לכותרת שאיננה: %1</translation>
     </message>
@@ -8126,6 +8130,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>דף הלוגו של המשרד, מוורד או מ-PDF, עם הלוגו: כתיבת מסמך &gt; הוספת תבנית. אפשר גם ללחוץ על "שמירה כתבנית" בזמן הכתיבה.</translation>
     </message>
     <message>
+        <source>Pages of Gemara</source>
+        <translation>דפי גמרא</translation>
+    </message>
+    <message>
+        <source>Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document &gt; Page of Gemara). A PDF of such a page is copied, searched and converted to Word with each text whole.</source>
+        <translation>כותבים דף כזה, ורש"י ותוספות מסתדרים מסביב לטקסט לבד (כתיבת מסמך &gt; דף גמרא). ומ-PDF של דף גמרא אפשר להעתיק, לחפש ולהמיר לוורד, וכל טקסט יוצא שלם.</translation>
+    </message>
+    <message>
         <source>Hebrew vowel signs</source>
         <translation>ניקוד</translation>
     </message>
@@ -9442,6 +9454,10 @@ Open them now? After checking them, save them as usual.</source>
         <translation>סימן או נוסחה...</translation>
     </message>
     <message>
+        <source>Page of Gemara (Rashi and Tosafot around it)</source>
+        <translation>דף גמרא (רש"י ותוספות מסביב)</translation>
+    </message>
+    <message>
         <source>Smaller on the screen</source>
         <translation>להקטין את התצוגה</translation>
     </message>
@@ -9804,8 +9820,16 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>כותרת עליונה, משמא&amp;ל:</translation>
     </message>
     <message>
+        <source>The first &amp;leaf (daf):</source>
+        <translation>ה&amp;דף הראשון:</translation>
+    </message>
+    <message>
         <source>{title} is the name of the document, and {chapter} the heading of the page.</source>
         <translation>{title} הוא שם המסמך, ו-{chapter} הכותרת של העמוד.</translation>
+    </message>
+    <message>
+        <source>{daf} is the leaf and its side.</source>
+        <translation>{daf} הוא מספר הדף והצד שלו.</translation>
     </message>
     <message>
         <source>A line under the &amp;header</source>

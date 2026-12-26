@@ -691,7 +691,9 @@ private:
         QVector<std::tuple<int, int, QString, QString>> links;
     };
 
-    QVector<Piece> lines(const Spans& spans, const Style& st, double width, int line, bool heading = false) {
+    // `shape`: where each line stands (x, width), one after the other; then all of them are of one height
+    using Shape = std::function<QPair<double, double>(int)>;
+    QVector<Piece> lines(const Spans& spans, const Style& st, double width, int line, bool heading = false, const Shape& shape = {}) {
         auto laid = std::make_shared<Laid>();
         QString s;
         QVector<QTextLayout::FormatRange> formats;
@@ -817,6 +819,12 @@ private:
             for (int k = 0;; ++k) {
                 QTextLine l = q.createLine();
                 if (!l.isValid()) break;
+                if (shape) {
+                    const auto [x, w] = shape(k);
+                    l.setLineWidth(w);
+                    l.setPosition(QPointF(x, 0));
+                    continue;
+                }
                 const double in = k == 0 ? st.indent : 0;
                 l.setLineWidth(std::max(width - in, 10.0));
                 l.setPosition(QPointF(m_rtl ? 0 : in, 0));
@@ -825,7 +833,7 @@ private:
         };
         lay(formats);
         // what is to fill the rest of its line
-        for (int k = 0; k < q.lineCount(); ++k) {
+        for (int k = 0; k < q.lineCount() && !shape; ++k) {
             const QTextLine l = q.lineAt(k);
             QVector<int> stars;
             for (int i = 0; i < laid->atoms.size(); ++i)
@@ -854,12 +862,12 @@ private:
             const int a = l.textStart(), b = a + l.textLength();
             double size = st.size, up = 0, down = 0;
             for (const auto& r : std::as_const(formats))  // larger words make their line higher
-                if (r.start < b && r.start + r.length > a && r.format.verticalAlignment() == QTextCharFormat::AlignNormal) size = std::max(size, r.format.font().pointSizeF());
+                if (!shape && r.start < b && r.start + r.length > a && r.format.verticalAlignment() == QTextCharFormat::AlignNormal) size = std::max(size, r.format.font().pointSizeF());
             const double box = size * st.leading * U;
-            up = (box + l.ascent() - l.descent()) / 2;
+            up = shape ? (box + bm.ascent() - bm.descent()) / 2 : (box + l.ascent() - l.descent()) / 2;
             down = box - up;
             for (const Atom& x : std::as_const(laid->atoms))
-                if (x.at >= a && x.at < b) up = std::max(up, x.up + U * 1.2), down = std::max(down, x.down + U * 1.2);
+                if (!shape && x.at >= a && x.at < b) up = std::max(up, x.up + U * 1.2), down = std::max(down, x.down + U * 1.2);
             Piece p;
             p.h = up + down;
             p.line = k == 0 ? line : 0;
@@ -1272,7 +1280,8 @@ private:
         };
         static const QHash<QString, Kind> kinds{{"tip", {QColor("#eaf2ff"), QColor("#1f4e9e"), true, false}}, {"warn", {QColor("#fff1e3"), QColor("#c2560a"), true, false}},
                                                 {"calc", {QColor("#eaf7ef"), QColor("#1d7a46"), true, false}}, {"frame", {QColor(), QColor("#222222"), false, true}},
-                                                {"center", {QColor(), QColor(), false, false}}, {"small", {QColor(), QColor(), false, false}}};
+                                                {"center", {QColor(), QColor(), false, false}}, {"small", {QColor(), QColor(), false, false}},
+                                                {"gemara", {}}, {"rashi", {}}, {"tosafot", {}}};
         if (!kinds.contains(b.text)) {
             if (!m_said.contains(b.line)) m_r.problems << Problem{b.line, QCoreApplication::translate("Compose", "unknown kind of part: %1").arg(b.text)};
             m_said.insert(b.line);
@@ -1576,6 +1585,206 @@ private:
         return h;
     }
 
+    // ---------------------------------------------------------------- a text in the middle and two around it
+    // A page of the Talmud: ::: gemara, ::: rashi, ::: tosafot. The two commentaries begin side by side over the whole
+    // width, four lines; then the Gemara stands between them. Where one of the three ends, the others take its place.
+    static int textOfDaf(const Block& b) {
+        return b.kind != Block::Group ? -1 : b.text == QLatin1String("gemara") ? 0 : b.text == QLatin1String("rashi") ? 1 : b.text == QLatin1String("tosafot") ? 2 : -1;
+    }
+    struct Placed {
+        int page = 0;
+        double x = 0, y = 0, w = 0;
+        Piece piece;
+    };
+    struct Daf {
+        QVector<Placed> all;
+        int pages = 0;
+        double end = 0;  // on its last page
+    };
+    // On one page when it can be: letters up to a seventh smaller rather than a few lines on the back of the leaf
+    Daf dafOf(const QVector<Block>& groups, double y0, int firstPage) {
+        Daf d = dafOf(groups, y0, firstPage, 1);
+        if (d.pages < 2 || !yes(m_set.value(QStringLiteral("fit")), true)) return d;
+        double small = 0.86, large = 1;
+        Daf best = dafOf(groups, y0, firstPage, small);
+        if (best.pages != 1) return d;
+        for (int k = 0; k < 5; ++k) {
+            const double mid = (small + large) / 2;
+            Daf now = dafOf(groups, y0, firstPage, mid);
+            if (now.pages == 1) best = now, small = mid;
+            else large = mid;
+        }
+        return best;
+    }
+
+    Daf dafOf(const QVector<Block>& groups, double y0, int firstPage, double scale) {
+        const double W = m_area.width(), between = mm(3.6);
+        struct Text {
+            QVector<const Block*> parts;
+            Style st;
+            double pitch = 0, area = 0, width = 0;
+            QVector<double> ends;  // on each page: where it ends (below 0: it is not there)
+            QVector<Placed> placed;
+        } t[3];
+        for (const Block& g : groups) {
+            Text& x = t[textOfDaf(g)];
+            const bool commentary = textOfDaf(g) > 0;
+            Style st = m_body;
+            if (commentary) {
+                st.size = m_body.size * 0.72;
+                if (const QString f = rashiFont(); !f.isEmpty()) st.family = f;
+            }
+            st.leading = commentary ? 1.22 : 1.2;
+            st.after = 0;
+            st = styled(st, g.opts);
+            st.justify = true, st.align = 's', st.indent = 0, st.before = 0;
+            st.size *= scale;
+            x.st = st;
+            x.pitch = st.size * st.leading * U;
+            for (const Block& b : g.children) {
+                if (!b.spans.isEmpty() && (b.kind == Block::Paragraph || b.kind == Block::Heading || b.kind == Block::Item)) x.parts << &b;
+                else if (b.kind == Block::Lines || b.kind == Block::Space) x.parts << &b;  // (empty lines)
+                else if (!m_said.contains(b.line)) {
+                    m_said.insert(b.line);
+                    m_r.problems << Problem{b.line, QCoreApplication::translate("Compose", "in a page of Gemara there are only words: tables and pictures come before it or after it")};
+                }
+            }
+        }
+        auto spansOf = [&](int k, const Block& b) {
+            Spans s = b.spans;
+            if (b.kind == Block::Item) {
+                Span mark;
+                mark.text = b.text + ' ';
+                s.prepend(mark);
+            }
+            // the words that a commentary explains are in square letters
+            if (k > 0)
+                for (Span& x : s)
+                    if (x.look.bold && x.look.font.isEmpty()) x.look.font = m_body.family;
+            return s;
+        };
+        // how much room each needs
+        double all = 0;
+        for (int k = 0; k < 3; ++k) {
+            const int notes = m_notes;
+            for (const Block* b : std::as_const(t[k].parts)) {
+                double w = 0;
+                if (b->spans.isEmpty()) {
+                    t[k].area += W * 0.3 * t[k].pitch;
+                    continue;
+                }
+                lines(spansOf(k, *b), t[k].st, W, 0, false, [&](int) { w += W; return qMakePair(0.0, W); });
+                t[k].area += (w - W * 0.4) * t[k].pitch;
+            }
+            m_notes = notes;
+            all += t[k].area;
+        }
+        if (all <= 0) return {};
+        const double inner = W - between * 2;
+        for (int k : {1, 2}) t[k].width = t[k].parts.isEmpty() ? 0 : std::clamp(t[k].area / all, 0.235, 0.36) * inner;
+
+        auto heightOf = [&](int page) { return page == 0 ? m_area.height() - y0 : m_area.height(); };
+        auto endOf = [&](int k, int page) { return page < t[k].ends.size() ? t[k].ends[page] : -1.0; };
+        const double apart = std::max(t[1].pitch, t[2].pitch) * 0.45;
+        auto band = [&](int page) {  // the lines over the Gemara
+            if (endOf(0, page) < 0) return 0.0;
+            const double most = std::max(endOf(1, page), endOf(2, page));
+            return most <= 0 ? 0.0 : std::min(most, 4 * std::max(t[1].pitch, t[2].pitch));
+        };
+        const bool turns = m_set.value(QStringLiteral("sides")) != QLatin1String("fixed");
+        // Rashi is at the side where the book is bound: at the right on the first page of a leaf, at the left on its back
+        auto rightOne = [&](int page) { return !turns || (firstPage + page) % 2 == 0 ? 1 : 2; };
+        // where a line of text k can stand
+        auto place = [&](int k, int page, double y) {
+            const double h = t[k].pitch;
+            const int right = m_rtl ? rightOne(page) : 3 - rightOne(page), left = 3 - right;
+            if (k == 0) {
+                const double x0 = endOf(left, page) > y - apart ? t[left].width + between : 0, x1 = endOf(right, page) > y - apart ? W - t[right].width - between : W;
+                return qMakePair(x0, x1 - x0);
+            }
+            const double over = band(page), g = endOf(0, page);
+            const bool other = endOf(3 - k, page) > y + U;
+            double w = other ? (W - between) / 2 : W;
+            if (g > 0 && y + h * 0.5 > over && y < g + apart) w = t[k].width;
+            return qMakePair(k == right ? W - w : 0.0, w);
+        };
+        auto run = [&](int k) {
+            Text& x = t[k];
+            x.placed.clear();
+            int page = 0;
+            double y = k == 0 ? -1 : 0;
+            QVector<double> ends;
+            const int notes = m_notes;
+            for (const Block* b : std::as_const(x.parts)) {
+                if (b->spans.isEmpty()) {
+                    if (y > 0) y += b->kind == Block::Lines ? std::clamp(b->text.toInt(), 1, 40) * x.pitch : length(b->text, x.pitch);
+                    continue;
+                }
+                QVector<Placed> here;
+                const Pieces p = lines(spansOf(k, *b), x.st, W, b->line, false, [&](int) {
+                    if (k == 0 && y < 0) y = band(page) > 0 ? band(page) + apart : 0;
+                    if (y + x.pitch > heightOf(page) + 0.5 && page < 400) {
+                        ++page;
+                        y = k == 0 && band(page) > 0 ? band(page) + apart : 0;
+                    }
+                    const auto [px, pw] = place(k, page, y);
+                    Placed q;
+                    q.page = page, q.x = px, q.w = pw, q.y = y;
+                    here << q;
+                    while (ends.size() <= page) ends << -1;
+                    y += x.pitch;
+                    ends[page] = y;
+                    return qMakePair(px, pw);
+                });
+                ++m_tagId;
+                for (int i = 0; i < p.size() && i < here.size(); ++i) {
+                    here[i].piece = p[i];
+                    here[i].piece.tag = QStringLiteral("P");
+                    here[i].piece.tagId = m_tagId;
+                    x.placed << here[i];
+                }
+                y += x.st.after * U;
+            }
+            m_notes = notes;
+            return ends;
+        };
+        // what each takes depends on the others: from a first guess, until nothing moves
+        const int guess = std::max(1, int(std::ceil(all / (W * heightOf(0) * 0.95))));
+        for (Text& x : t)
+            if (!x.parts.isEmpty())
+                for (int p = 0; p < guess; ++p) x.ends << heightOf(p);
+        for (int turn = 0; turn < 60; ++turn) {
+            bool still = true;
+            QVector<double> now[3];
+            for (int k = 0; k < 3; ++k) now[k] = run(k);
+            for (int k = 0; k < 3; ++k) {
+                QVector<double>& was = t[k].ends;
+                if (turn >= 24) {  // (it goes round and round: from here on a text is only given more, and nothing is written over another)
+                    bool enters = now[k].size() <= was.size();
+                    for (int p = 0; p < now[k].size() && enters; ++p) enters = now[k][p] <= was[p] + 0.5;
+                    if (enters) continue;
+                    while (was.size() < now[k].size()) was << -1;
+                    for (int p = 0; p < now[k].size(); ++p) was[p] = std::max(was[p], now[k][p]);
+                    still = false;
+                } else {
+                    bool same = now[k].size() == was.size();
+                    for (int p = 0; p < now[k].size() && same; ++p) same = std::abs(now[k][p] - was[p]) < 0.5;
+                    if (!same) still = false;
+                    was = now[k];
+                }
+            }
+            if (still) break;
+        }
+        Daf out;
+        for (Text& x : t) {
+            out.pages = std::max(out.pages, int(x.ends.size()));
+            out.all += x.placed;
+        }
+        for (Text& x : t)
+            if (x.ends.size() == out.pages) out.end = std::max(out.end, x.ends.last());
+        return out;
+    }
+
     struct Column {
         QVector<QPair<double, int>> at;  // y, piece (-1: the head of a table, of the piece after it)
         double h = 0;
@@ -1656,6 +1865,7 @@ private:
         struct Part {
             Pieces p;
             int columns;
+            QVector<Block> daf;
         };
         QVector<Part> parts;
         {
@@ -1666,6 +1876,14 @@ private:
                 run.clear();
             };
             for (const Block& b : std::as_const(m_blocks)) {
+                if (textOfDaf(b) >= 0) {
+                    // (the three of one page, in any order; the same one again begins another page)
+                    flush();
+                    const bool more = !parts.isEmpty() && !parts.last().daf.isEmpty() && std::none_of(parts.last().daf.begin(), parts.last().daf.end(), [&](const Block& o) { return o.text == b.text; });
+                    if (!more) parts << Part{{}, 1, {}};
+                    parts.last().daf << b;
+                    continue;
+                }
                 if (b.kind == Block::Columns) {
                     flush();
                     c = std::clamp(b.text.toInt(), 1, 4);
@@ -1706,7 +1924,28 @@ private:
             ++page;
             open = false;
         };
+        bool wasDaf = false;
         for (const Part& part : std::as_const(parts)) {
+            if (!part.daf.isEmpty()) {
+                if (open && (wasDaf || y > m_area.height() * 0.4)) finish();
+                begin();
+                const double from = y > 0 ? y + U * 4 : 0;
+                const Daf d = dafOf(part.daf, from, page);
+                for (int p = 0; p < d.pages; ++p) {
+                    if (p > 0) finish(), begin();
+                    for (const Placed& q : d.all) {
+                        if (q.page != p) continue;
+                        const double at = m_area.top() + (p == 0 ? from : 0) + q.y;
+                        if (q.piece.line > 0) m_reg.places << Place{q.piece.line, page, at / U, (m_area.left() + q.x) / U, q.w / U};
+                        if (q.piece.draw) q.piece.draw(pt, m_area.left(), at, m_reg);
+                        m_reg.tags << Registry::Tag{page, QRectF(m_area.left() + q.x, at, q.w, q.piece.h), q.piece.tag, q.piece.tagId, 0, {}};
+                    }
+                }
+                y = (d.pages > 1 ? 0 : from) + d.end + U * 8;
+                wasDaf = true;
+                continue;
+            }
+            wasDaf = false;
             int i = 0;
             const int n = int(part.p.size());
             while (i < n) {
@@ -1784,6 +2023,14 @@ private:
     }
     double noteRoomOf(const QVector<Note>& notes) { return notes.isEmpty() ? 0 : heightOf(notePieces(notes, m_area.width())) + U * 9; }
 
+    static int leafNumber(const QString& s) {  // "קכג" or "123"
+        if (const int n = s.toInt(); n > 0) return n;
+        int n = 0;
+        static const QHash<QChar, int> of{{u'א', 1}, {u'ב', 2}, {u'ג', 3}, {u'ד', 4}, {u'ה', 5}, {u'ו', 6}, {u'ז', 7}, {u'ח', 8}, {u'ט', 9}, {u'י', 10}, {u'כ', 20}, {u'ל', 30}, {u'מ', 40}, {u'נ', 50}, {u'ס', 60}, {u'ע', 70}, {u'פ', 80}, {u'צ', 90}, {u'ק', 100}, {u'ר', 200}, {u'ש', 300}, {u'ת', 400}};
+        for (QChar c : s) n += of.value(c, 0);
+        return std::max(1, n);
+    }
+
     void around(QPainter& pt, int page, const QString& chapter) {
         const QSizeF full = m_paper * U;
         const QString frame = m_set.value(QStringLiteral("frame"));
@@ -1798,9 +2045,13 @@ private:
                 pt.drawRect(r.adjusted(U * 3, U * 3, -U * 3, -U * 3));
             }
         }
-        if (page == 0 && !yes(m_set.value(QStringLiteral("first-header")), false) && (m_total > 1 || m_lastTotal > 1 || m_set.contains(QStringLiteral("first-header")))) return;
+        const bool ofGemara = std::any_of(m_blocks.begin(), m_blocks.end(), [](const Block& b) { return textOfDaf(b) >= 0; });
+        if (page == 0 && !yes(m_set.value(QStringLiteral("first-header")), ofGemara) && (m_total > 1 || m_lastTotal > 1 || m_set.contains(QStringLiteral("first-header")))) return;
         auto words = [&](const QString& key) {
             QString s = m_set.value(key);
+            // "{daf}": the leaf and its side, "ב." and "ב:"
+            const int leaf = page + 2 * leafNumber(m_set.value(QStringLiteral("daf"), QString::fromUtf8("ב")));
+            s.replace(QLatin1String("{daf}"), hebrewNumber(leaf / 2) + (leaf % 2 ? ':' : '.'));
             s.replace(QLatin1String("{page}"), pageName(page + 1)).replace(QLatin1String("{pages}"), pageName(std::max(m_lastTotal, page + 1)));
             s.replace(QLatin1String("{title}"), m_set.value(QStringLiteral("title"))).replace(QLatin1String("{chapter}"), chapter);
             return s;
@@ -1815,7 +2066,7 @@ private:
                               !m_set.contains(QStringLiteral("header-center")) && !m_set.contains(QStringLiteral("header-left")) && !m_set.contains(QStringLiteral("header-right"));
         for (const bool top : {true, false}) {
             const QString row = top ? QStringLiteral("header-") : QStringLiteral("footer-");
-            const double y = top ? m_area.top() * 0.48 : m_area.bottom() + (full.height() - m_area.bottom()) * 0.42;
+            const double y = top && ofGemara ? m_area.top() - st.size * st.leading * U - mm(3) : top ? m_area.top() * 0.48 : m_area.bottom() + (full.height() - m_area.bottom()) * 0.42;
             bool any = false;
             for (const char* side : {"right", "center", "left"}) {
                 QString s = words(row + QLatin1String(side));
@@ -2110,6 +2361,16 @@ QString takeOut(const PdfDocument& doc, const QString& dir) {
         if (f.open(QIODevice::WriteOnly)) f.write(doc.attachmentData(i));
     }
     return source;
+}
+
+QString rashiFont() {
+    static const QString font = [] {
+        for (const char* f : {"Regular", "Bold"}) QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/NotoRashiHebrew-%1.ttf").arg(QLatin1String(f)));
+        for (const char* f : {"Noto Rashi Hebrew", "Guttman Rashi"})
+            if (QFontDatabase::hasFamily(QLatin1String(f))) return QString(QLatin1String(f));
+        return QString();
+    }();
+    return font;
 }
 
 QString Parts::value(const QString& name, const QString& other) const {

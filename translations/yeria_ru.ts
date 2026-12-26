@@ -58,6 +58,10 @@
         <translation>неизвестный вид части: %1</translation>
     </message>
     <message>
+        <source>in a page of Gemara there are only words: tables and pictures come before it or after it</source>
+        <translation>на листе Гемары только слова: таблицы и картинки ставят до него или после</translation>
+    </message>
+    <message>
         <source>a link leads to a heading that is not there: %1</source>
         <translation>ссылка ведёт к несуществующему заголовку: %1</translation>
     </message>
@@ -8174,6 +8178,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Фирменный бланк из Word или PDF, вместе с логотипом: Написать документ &gt; Добавить шаблон. Или нажмите «Сохранить как шаблон» во время работы.</translation>
     </message>
     <message>
+        <source>Pages of Gemara</source>
+        <translation>Листы Гемары</translation>
+    </message>
+    <message>
+        <source>Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document &gt; Page of Gemara). A PDF of such a page is copied, searched and converted to Word with each text whole.</source>
+        <translation>Напишите такой лист: Раши и Тосафот сами располагаются вокруг текста (Написать документ &gt; Лист Гемары). Из PDF такого листа каждый текст копируется, ищется и переводится в Word целиком.</translation>
+    </message>
+    <message>
         <source>Hebrew vowel signs</source>
         <translation>Огласовки иврита</translation>
     </message>
@@ -9495,6 +9507,10 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Знак или формула...</translation>
     </message>
     <message>
+        <source>Page of Gemara (Rashi and Tosafot around it)</source>
+        <translation>Лист Гемары (Раши и Тосафот вокруг)</translation>
+    </message>
+    <message>
         <source>Smaller on the screen</source>
         <translation>Мельче на экране</translation>
     </message>
@@ -9857,8 +9873,16 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>Вверху с&amp;лева:</translation>
     </message>
     <message>
+        <source>The first &amp;leaf (daf):</source>
+        <translation>Первый &amp;лист (даф):</translation>
+    </message>
+    <message>
         <source>{title} is the name of the document, and {chapter} the heading of the page.</source>
         <translation>{title} - название документа, {chapter} - заголовок страницы.</translation>
+    </message>
+    <message>
+        <source>{daf} is the leaf and its side.</source>
+        <translation>{daf} — номер листа и его сторона.</translation>
     </message>
     <message>
         <source>A line under the &amp;header</source>

@@ -39,6 +39,9 @@ static QList<Version> releases() {
                                  "formulas and signs. Each document is a tab, beside the home page and the open PDF files.")},
              {"copy", WhatsNewDialog::tr("Templates of your own"),
               WhatsNewDialog::tr("The letter paper of your office, from Word or a PDF, with its logo: Write a document > Add a template. Or press \"Save as a template\" while writing.")},
+             {"columns", WhatsNewDialog::tr("Pages of Gemara"),
+              WhatsNewDialog::tr("Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document > Page of Gemara). A PDF of such a page is copied, searched and converted "
+                                 "to Word with each text whole.")},
              {"wand", WhatsNewDialog::tr("Hebrew vowel signs"),
               WhatsNewDialog::tr("While writing a document or editing a PDF, a row of signs for the letter at the cursor, and signs for all the words at once, from a dictionary that is on your computer. "
                                  "Where a word has several readings, the right button gives them.")},

@@ -597,6 +597,11 @@ char32_t SymbolReader::read(FPDF_TEXTPAGE page, int index, char32_t code) {
 }
 
 char32_t SymbolReader::sign(FPDF_TEXTPAGE page, int index, char32_t code) {
+    // a Mac's nun has the place of the apple with a bite in it: the only letter of theirs whose name says nothing to PDFium
+    if (code < ' ' && FPDFText_HasUnicodeMapError(page, index) == 1 && oldHebrewPage(page)) {
+        FPDF_PAGEOBJECT o = FPDFText_GetTextObject(page, index);
+        if (m_kind.value(o ? FPDFTextObj_GetFont(o) : nullptr, m_old) == 2) return 0x05E0;
+    }
     if (const char32_t old = oldHebrew(page, index, code); old != code) return old;
     // only a letter that may be something else: signs that the file already names are left alone
     static const QString more = QStringLiteral("\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2020\u2021\u2030\u2039\u203A\u20AC\u2122");

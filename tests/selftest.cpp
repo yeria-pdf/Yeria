@@ -2361,6 +2361,56 @@ lang: he
         check(r != textedit::EditResult::Failed && now.lines.size() == 3 && is.runs.size() == was.runs.size() && is.color == was.color && !is.bold, QStringLiteral("an item of a list grows in its line, and nothing else changes (%1 lines, %2 runs)").arg(now.lines.size()).arg(is.runs.size()));
     }
 
+    // ---- a page of the Talmud: three texts, one around the other; written, and read again each by itself
+    {
+        auto words = [](const QString& a, int n) {
+            QStringList w;
+            for (int i = 0; i < n; ++i) w << a + QChar(0x05D0 + i % 22) + QChar(0x05D0 + (i / 22) % 22) + (i % 3 ? QString(QChar(0x05D1 + i % 7)) : QString());
+            return w.join(' ');
+        };
+        const QString g = words(QStringLiteral("ג"), 330), r = words(QStringLiteral("ר"), 210), t = words(QStringLiteral("ת"), 420);
+        const auto made = compose::write(QStringLiteral("---\nlang: he\npage: A4\nmargins: 27 22 14 22\nfont: David\nsize: 13\ndaf: לב\nheader-left: {daf}\n---\n::: gemara באמצע {size=14}\n%1\n:::\n\n::: rashi רשי {size=10}\n%2\n:::\n\n::: tosafot תוספות {size=10}\n%3\n:::\n").arg(g, r, t), {});
+        PdfDocument::OpenStatus st;
+        const auto d = PdfDocument::fromData(made.pdf, {}, &st);
+        const QVector<layout::Line> lines = d ? layout::pageLines(*d, 0) : QVector<layout::Line>();
+        QStringList of[4];
+        for (const auto& l : lines)
+            if (l.stream < 4) of[l.stream] << l.text;
+        check(made.pages == 1 && made.problems.isEmpty(), QStringLiteral("a page of Gemara is written (%1 pages)").arg(made.pages));
+        check(of[1].join(' ') == g && of[2].join(' ') == r && of[3].join(' ') == t, QStringLiteral("and read: the Gemara, then Rashi, then Tosafot, each whole (%1, %2, %3 lines)").arg(of[1].size()).arg(of[2].size()).arg(of[3].size()));
+        check(of[0].join(' ').contains(QStringLiteral("לב.")), "the leaf is in its header");
+        // nothing is written over anything
+        bool over = false;
+        for (int a = 0; a < lines.size(); ++a)
+            for (int b = a + 1; b < lines.size(); ++b) {
+                const QRectF x = lines[a].rect.adjusted(1, 3, -1, -3) & lines[b].rect.adjusted(1, 3, -1, -3);
+                over = over || (x.width() > 1 && x.height() > 1);
+            }
+        check(!over, "no line lies on another");
+        QTemporaryDir pics;
+        const QString again = d ? compose::fromPages(*d, pics.path()) : QString();
+        check(again.contains(QLatin1String("::: gemara")) && again.contains(g.left(60)) && again.contains(r.right(40)) && again.contains(t.right(40)), "and a template is made of it");
+        // short and long ones, one missing, over several pages
+        bool fine = true;
+        for (const auto& [a, b, c] : {std::tuple<int, int, int>{40, 900, 20}, {900, 30, 30}, {60, 0, 300}, {500, 300, 0}, {2600, 1500, 3000}, {20, 700, 700}}) {
+            const auto m = compose::write(QStringLiteral("---\nlang: he\nfont: David\nsize: 13\n---\nלפני\n\n::: gemara\n%1\n:::\n\n::: rashi {size=10}\n%2\n:::\n\n::: tosafot {size=10}\n%3\n:::\n\nאחרי").arg(words(QStringLiteral("ג"), a), words(QStringLiteral("ר"), b), words(QStringLiteral("ת"), c)), {});
+            const auto e = PdfDocument::fromData(m.pdf, {}, &st);
+            QString text;
+            for (int p = 0; e && p < e->pageCount(); ++p) {
+                const auto ls = layout::pageLines(*e, p);
+                for (const auto& l : ls) text += l.text + ' ';
+                for (int i = 0; i < ls.size(); ++i)
+                    for (int k = i + 1; k < ls.size(); ++k) {
+                        const QRectF x = ls[i].rect.adjusted(1, 3, -1, -3) & ls[k].rect.adjusted(1, 3, -1, -3);
+                        fine = fine && !(x.width() > 1 && x.height() > 1);
+                    }
+            }
+            const int want = a + b + c + 2;
+            if (text.split(' ', Qt::SkipEmptyParts).size() < want) fine = false;
+        }
+        check(fine, "whatever their lengths are: nothing is lost, and nothing is written over anything");
+    }
+
     // ---- templates of the user's own
     {
         QTemporaryDir root, pics, to;

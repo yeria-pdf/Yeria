@@ -558,6 +558,8 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
                 if (b.rect.right() < gutter) firstRight = std::max(firstRight, b.rect.right());
             }
         auto fromStart = [&](const layout::Block& b, bool rtl) {
+            // (several texts side by side are written one after the other, over the whole width)
+            if (b.stream > 0) return std::max(0.0, rtl ? b.column.right() - b.rect.right() : b.rect.left() - b.column.left());
             if (rtl) return (gutter > 0 && b.rect.right() < gutter ? firstRight : pageSize.width() - right) - b.rect.right();
             return b.rect.left() - (gutter > 0 && b.rect.left() > gutter ? secondLeft : left);
         };
@@ -594,7 +596,8 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
         for (int bi = 0; bi < blocks.size(); ++bi) {
             const layout::Block& b = blocks[bi];
             if (placed.contains(bi)) continue;
-            if (gutter > 0 && b.rect.top() < above - body * 3) above = b.rect.top() - body;  // (the next column)
+            if ((gutter > 0 || laid[pi].streams > 0) && b.rect.top() < above - body * 3) above = b.rect.top() - body * (b.stream > 0 ? 1.6 : 1);  // (the next column, the next text)
+            if (b.stream > 0 && bi > 0 && blocks[bi - 1].stream == 0) above = std::max(above, b.rect.top() - body * 1.6);
             // the space above it, as it was (without what the lines themselves take)
             double gap = std::clamp(b.rect.top() - above, 0.0, pageSize.height() * 0.3) * squeeze;
             // (the room of a picture that hangs beside an earlier paragraph is not given up)

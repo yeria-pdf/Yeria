@@ -291,6 +291,7 @@ QVector<Glyph> glyphs(FPDF_TEXTPAGE tp, const PageGeom& geom, FPDF_PAGE page = n
                 ++i;
             }
         }
+        if (u < ' ' && FPDFText_HasUnicodeMapError(tp, at) == 1) u = symbols.read(tp, at, u);
         if (u == 0 || u == 0xFFFD || u == 0xFFFE || u == 0xFFFF || u == '\r' || u == '\n' || u == ' ' || u == 0xA0 || u == '\t' ||
             FPDFText_IsGenerated(tp, at) == 1) {
             ++word;  // a word ends here
@@ -542,7 +543,15 @@ QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
             QVector<QPair<QString, QRectF>> vwords;  // visual words with their boxes (PDF space)
             QVector<QByteArray> vlooks;              // and how each letter of them looks
             double lineSize = 0;
-            for (int m = k; m < e; ++m) lineSize = std::max(lineSize, row[m].size);
+            {
+                QMap<int, int> of;
+                int all = 0;
+                for (int m = k; m < e; ++m)
+                    if (!row[m].space) lineSize = std::max(lineSize, row[m].size), ++of[qRound(row[m].size * 4)], ++all;
+                // (a large first word does not make indexes of the words after it)
+                for (auto it = of.begin(); it != of.end(); ++it)
+                    if (it.value() > all * 0.4) lineSize = it.key() / 4.0;
+            }
             bool wordOpen = false;
             for (int m = k; m < e; ++m) {
                 const Glyph& g = row[m];
@@ -674,6 +683,388 @@ QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
     return lines;
 }
 
+// ===================================================================== several texts side by side
+// A page of the Talmud: the Gemara in the middle, Rashi and Tosafot around it, each in its own size, wide at the top and
+// narrow at the sides. Its lines stand at the same height, a small space apart, and must not be read across. The empty
+// strips between the columns are found first; the pieces of lines between them are then followed down the page, each text
+// by its size and by the edge that its lines share.
+struct Stream {
+    QVector<int> glyphs;
+    QHash<int, QPair<double, double>> column;  // of a glyph: the left and the right edge of the column (view)
+};
+
+QVector<Stream> findStreams(const QVector<Glyph>& gs, const PageGeom& geom, double* gutter = nullptr) {
+    struct Box {
+        int glyph;
+        double l, r, y, size;  // y: the baseline
+    };
+    QVector<Box> bs;
+    QMap<int, int> sizes;
+    double x0 = 1e9, x1 = -1e9, y1 = 0;
+    for (int i = 0; i < gs.size(); ++i) {
+        const Glyph& g = gs[i];
+        if (g.space || g.turn || g.s.isEmpty()) continue;
+        const QRectF r = geom.toView(QRectF(QPointF(g.left, g.bottom), QPointF(g.right, g.top)).normalized()).normalized();
+        const double y = geom.toView(QPointF(g.left, g.baseline)).y();
+        bs.push_back({i, r.left(), r.right(), y, g.size});
+        x0 = std::min(x0, r.left()), x1 = std::max(x1, r.right()), y1 = std::max(y1, y);
+        ++sizes[qRound(g.size * 2)];
+    }
+    if (bs.size() < 400 || geom.rot % 2 || x1 - x0 < 150 || x1 - x0 > 3000 || y1 > 4000) return {};
+    int count = 0, half = 0;
+    for (auto it = sizes.begin(); it != sizes.end() && half == 0; ++it)
+        if ((count += it.value()) * 2 >= bs.size()) half = it.key();
+    const double usual = std::clamp(half / 2.0, 4.0, 40.0);
+
+    // ---- empty strips, from the top down: columns of points where no letter is
+    const int w = int(x1 - x0) + 2, h = int(y1 + usual) + 2;
+    QVector<QVector<bool>> ink(w, QVector<bool>(h, false));
+    for (const Box& b : std::as_const(bs))
+        for (int x = std::max(0, int(b.l - x0 + 0.3)); x <= std::min(w - 1, int(b.r - x0 - 0.3)); ++x)
+            for (int y = std::max(0, int(b.y - b.size * 1.05)); y <= std::min(h - 1, int(b.y + b.size * 0.25)); ++y) ink[x][y] = true;
+    struct Strip {
+        double l, r;
+        int top, bottom;
+        bool open = true;
+    };
+    QVector<Strip> good;
+    // (the second time short ones too: when it is clear that there are several texts, three lines side by side are enough)
+    for (const bool sure : {true, false}) {
+    if (!sure && good.size() < 2) break;
+    const int least = int(usual * (sure ? 4.2 : 2.7));
+    const int rowsLeast = sure ? 4 : 3;
+    QVector<Strip> strips;
+    for (int x = 0; x < w; ++x) {
+        QVector<QPair<int, int>> runs;
+        for (int y = 0; y < h;) {
+            if (ink[x][y]) {
+                ++y;
+                continue;
+            }
+            int e = y;
+            while (e < h && !ink[x][e]) ++e;
+            if (e - y >= least) runs.push_back({y, e});
+            y = e;
+        }
+        QVector<bool> taken(runs.size(), false);
+        for (Strip& s : strips) {
+            if (!s.open) continue;
+            s.open = false;
+            for (int k = 0; k < runs.size(); ++k) {
+                const int t = std::max(s.top, runs[k].first), b = std::min(s.bottom, runs[k].second);
+                if (b - t < least) continue;
+                if (b - t < (s.bottom - s.top) * 0.95 && s.r - s.l >= usual * 0.45) continue;  // wide enough as it is: not made shorter
+                s.top = t, s.bottom = b, s.r = x + 1, s.open = true;
+                if (b - t > (runs[k].second - runs[k].first) * 0.8) taken[k] = true;
+                break;
+            }
+        }
+        for (int k = 0; k < runs.size(); ++k)
+            if (!taken[k]) strips.push_back({double(x), double(x + 1), runs[k].first, runs[k].second, true});
+    }
+    // with lines on both sides, and an edge that they share: not a chance row of spaces
+    std::sort(strips.begin(), strips.end(), [](const Strip& a, const Strip& b) { return (a.bottom - a.top) * std::min(a.r - a.l, 12.0) > (b.bottom - b.top) * std::min(b.r - b.l, 12.0); });
+    for (Strip s : std::as_const(strips)) {
+        if (s.r - s.l < usual * (sure ? 0.45 : 0.9) || good.size() > 40) continue;
+        s.l += x0, s.r += x0;
+        QMap<int, double> left, right;  // of each line: how far it goes to the strip
+        for (const Box& b : std::as_const(bs)) {
+            const double at = b.y - b.size * 0.4;
+            if (at < s.top || at > s.bottom) continue;
+            const int row = qRound(b.y / 2);
+            if (b.r <= s.l + 1 && b.r > s.l - usual * 6) left[row] = std::max(left.value(row, -1e9), b.r);
+            if (b.l >= s.r - 1 && b.l < s.r + usual * 6) right[row] = std::min(right.value(row, 1e9), b.l);
+        }
+        if (std::max(left.size(), right.size()) < rowsLeast || std::min(left.size(), right.size()) < (sure ? 4 : 2)) continue;
+        const int top = std::max(left.firstKey(), right.firstKey()) * 2, bottom = std::min(left.lastKey(), right.lastKey()) * 2;
+        if (bottom - top < usual * (sure ? 3.2 : 1.8)) continue;
+        auto share = [&](const QMap<int, double>& m) {
+            QVector<double> v;
+            for (auto it = m.begin(); it != m.end(); ++it)
+                if (it.key() * 2 >= top - 2 && it.key() * 2 <= bottom + 2) v << it.value();
+            if (v.size() < (sure ? 4 : 2)) return 0.0;
+            int best = 0;
+            for (double a : v) best = std::max(best, int(std::count_if(v.begin(), v.end(), [a](double b) { return std::abs(a - b) < 2.0; })));
+            return double(best) / v.size();
+        };
+        if (std::max(share(left), share(right)) < 0.65 || std::min(share(left), share(right)) < (sure ? 0.25 : 0.5)) continue;
+        s.top = std::max(s.top, int(top - usual * 1.5));
+        s.bottom = std::min(s.bottom, int(bottom + usual * 1.5));
+        // (a strip inside one that is there already)
+        if (std::any_of(good.begin(), good.end(), [&](const Strip& o) { return std::min(o.bottom, s.bottom) - std::max(o.top, s.top) > 0.5 * (s.bottom - s.top) && s.l < o.r + usual * 2.5 && s.r > o.l - usual * 2.5; })) continue;
+        good << s;
+    }
+    }
+    if (good.isEmpty()) return {};
+
+    // ---- the pieces of lines between the strips
+    struct Seg {
+        double l = 1e9, r = -1e9, y = 0, size = 0, colL = 0, colR = 0;
+        QVector<int> boxes;
+        int words = 0, stream = -1;
+        bool whole = false;  // no wide space inside, as between the cells of a table
+    };
+    QHash<int, QVector<int>> cells;  // which of the strips are to its left, at this height
+    std::sort(bs.begin(), bs.end(), [](const Box& a, const Box& b) { return a.y < b.y; });
+    QVector<Seg> segs;
+    struct Open {
+        QVector<int> key;
+        int seg;
+    };
+    QVector<Open> rows;
+    for (int i = 0; i < bs.size(); ++i) {
+        const Box& b = bs[i];
+        const double at = b.y - b.size * 0.4, x = (b.l + b.r) / 2;
+        QVector<int> key;
+        double colL = x0, colR = x1;
+        for (int k = 0; k < good.size(); ++k) {
+            if (at < good[k].top || at > good[k].bottom) continue;
+            if ((good[k].l + good[k].r) / 2 < x) key << k + 1, colL = std::max(colL, good[k].r);
+            else key << -k - 1, colR = std::min(colR, good[k].l);
+        }
+        int to = -1;
+        for (int k = int(rows.size()) - 1; k >= 0 && k > int(rows.size()) - 14; --k) {
+            const Seg& s = segs[rows[k].seg];
+            if (std::abs(s.y - b.y) > 0.3 * std::max(s.size, b.size)) continue;
+            // the same column: the same strips beside it (at the end of a strip a letter may be out of it)
+            if (rows[k].key == key || (std::abs(s.colL - colL) < 1 && std::abs(s.colR - colR) < 1)) {
+                to = rows[k].seg;
+                break;
+            }
+        }
+        if (to < 0) {
+            Seg s;
+            s.y = b.y, s.size = b.size, s.colL = colL, s.colR = colR;
+            segs << s;
+            to = int(segs.size()) - 1;
+            rows.push_back({key, to});
+        }
+        Seg& s = segs[to];
+        s.l = std::min(s.l, b.l), s.r = std::max(s.r, b.r);
+        s.boxes << i;
+    }
+    for (Seg& s : segs) {
+        QMap<int, int> n;
+        QSet<int> words;
+        for (int i : std::as_const(s.boxes)) ++n[qRound(bs[i].size * 4)], words.insert(gs[bs[i].glyph].word);
+        int most = 0;
+        for (auto it = n.begin(); it != n.end(); ++it)
+            if (it.value() > most) most = it.value(), s.size = it.key() / 4.0;
+        s.words = int(words.size());
+        std::sort(s.boxes.begin(), s.boxes.end(), [&](int a, int b) { return bs[a].l < bs[b].l; });
+        double reach = s.l, gap = 0;
+        for (int i : std::as_const(s.boxes)) gap = std::max(gap, bs[i].l - reach), reach = std::max(reach, bs[i].r);
+        s.whole = gap < 2.2 * s.size;
+    }
+    std::sort(segs.begin(), segs.end(), [](const Seg& a, const Seg& b) { return a.y < b.y; });
+
+    // ---- each text, down the page
+    struct Text {
+        QVector<int> segs;
+        double l = 1e9, r = -1e9, top = 0, bottom = 0, size = 0;
+        int letters = 0;
+    };
+    QVector<Text> texts;
+    auto follow = [&](double most) {
+        // pairs (a text that ends, one that begins under it) are joined, the nearest first
+        for (int i = 0; i < segs.size(); ++i) {
+            if (segs[i].stream >= 0) continue;
+            Seg& b = segs[i];
+            int best = -1;
+            double score = 0;
+            for (int t = 0; t < texts.size(); ++t) {
+                const Seg& a = segs[texts[t].segs.last()];
+                const double gap = b.y - a.y;
+                if (gap < 0.6 * b.size || gap > most * b.size || std::abs(a.size - b.size) > 0.09 * b.size) continue;
+                const double shared = std::min(a.r, b.r) - std::max(a.l, b.l);
+                if (shared < 0.3 * std::min(a.r - a.l, b.r - b.l)) continue;
+                double v = shared / std::max(a.r - a.l, b.r - b.l);
+                if (std::abs(a.r - b.r) < 3) v += 2;
+                if (std::abs(a.l - b.l) < 3) v += 2;
+                if (std::abs(a.colL - b.colL) < 3 && std::abs(a.colR - b.colR) < 3) v += 2;
+                v -= gap / b.size * 0.3;
+                if (v < 1) continue;
+                if (best < 0 || v > score) best = t, score = v;
+            }
+            if (best < 0) {
+                texts << Text();
+                best = int(texts.size()) - 1;
+            }
+            b.stream = best;
+            texts[best].segs << i;
+        }
+    };
+    follow(2.2);
+    // the same text after an empty space
+    for (bool again = true; again;) {
+        again = false;
+        for (int a = 0; a < texts.size() && !again; ++a)
+            for (int b = 0; b < texts.size() && !again; ++b) {
+                if (a == b || texts[a].segs.isEmpty() || texts[b].segs.isEmpty()) continue;
+                const Seg &u = segs[texts[a].segs.last()], &v = segs[texts[b].segs.first()];
+                const double gap = v.y - u.y;
+                if (gap < 0.5 * v.size || gap > 6 * v.size || std::abs(u.size - v.size) > 0.09 * v.size) continue;
+                if (std::abs(u.colL - v.colL) > 4 && std::abs(u.colR - v.colR) > 4) continue;
+                if (texts[a].segs.size() < 3 || texts[b].segs.size() < 3) continue;
+                texts[a].segs += texts[b].segs;
+                texts[b].segs.clear();
+                again = true;
+            }
+    }
+    QVector<Text> real;
+    int inReal = 0;
+    for (Text& t : texts) {
+        if (t.segs.size() < 4) continue;
+        QVector<double> steps;
+        int words = 0, full = 0;
+        for (int k = 0; k < t.segs.size(); ++k) {
+            const Seg& s = segs[t.segs[k]];
+            t.l = std::min(t.l, s.l), t.r = std::max(t.r, s.r);
+            t.letters += int(s.boxes.size());
+            t.size += s.size / t.segs.size();
+            words += s.words;
+            full += s.whole && (s.r - s.l) > 0.8 * (s.colR - s.colL);
+            if (k > 0) steps << s.y - segs[t.segs[k - 1]].y;
+        }
+        t.top = segs[t.segs.first()].y, t.bottom = segs[t.segs.last()].y;
+        std::sort(steps.begin(), steps.end());
+        const double step = steps[steps.size() / 2];
+        const auto even = std::count_if(steps.begin(), steps.end(), [step](double v) { return std::abs(v - step) < step * 0.25; });
+        if (qEnvironmentVariableIsSet("YERIA_DEBUG_LAYOUT"))
+            fprintf(stderr, "maybe %d lines size %.1f %.0f-%.0f at %.0f-%.0f: %d words, %d full, %d of %d even (%.1f)\n", int(t.segs.size()), t.size, t.l, t.r, t.top, t.bottom, words, full, int(even), int(steps.size()), step);
+        // running text: words that fill the lines, one line under the other
+        if (words < t.segs.size() * 3 || full < t.segs.size() * 0.5 || even < steps.size() * 0.6) continue;
+        real << t;
+        inReal += t.letters;
+    }
+    if (real.size() < 2 || inReal < bs.size() * 0.6) return {};
+    auto beside = [](const Text& a, const Text& b) { return std::min(a.bottom, b.bottom) - std::max(a.top, b.top) > 3 * std::min(a.size, b.size) && (a.r < b.l + 60 || b.r < a.l + 60 || true); };
+    int pairs = 0;
+    for (int a = 0; a < real.size(); ++a)
+        for (int b = a + 1; b < real.size(); ++b) pairs += beside(real[a], real[b]);
+    if (pairs == 0) return {};
+    // a table is not several texts: its rows go across all of its columns, and few of them fill their column
+    {
+        int rowsAcross = 0, all = 0, filled = 0;
+        for (const Text& t : std::as_const(real))
+            for (int i : t.segs) {
+                ++all;
+                filled += segs[i].r - segs[i].l > 0.9 * (segs[i].colR - segs[i].colL);
+                rowsAcross += std::any_of(real.begin(), real.end(), [&](const Text& o) { return &o != &t && std::any_of(o.segs.begin(), o.segs.end(), [&](int k) { return std::abs(segs[k].y - segs[i].y) < 1.2; }); });
+            }
+        if (rowsAcross > all * 0.8 && filled < all * 0.7) return {};
+    }
+    if (qEnvironmentVariableIsSet("YERIA_DEBUG_LAYOUT")) {
+        for (const Strip& s : std::as_const(good)) fprintf(stderr, "strip %.0f-%.0f from %d to %d\n", s.l, s.r, s.top, s.bottom);
+        for (const Text& t : std::as_const(real)) fprintf(stderr, "text %d lines, size %.1f, %.0f-%.0f, %.0f to %.0f, %d letters\n", int(t.segs.size()), t.size, t.l, t.r, t.top, t.bottom, t.letters);
+    }
+    if (real.size() == 2) {
+        // two columns far enough apart, each as wide all the way down, are read well without this
+        const bool shaped = std::abs(real[0].size - real[1].size) > 0.1 * real[0].size || std::min(real[0].r, real[1].r) > std::max(real[0].l, real[1].l) + 10;
+        double widest = 0;
+        for (const Strip& s : std::as_const(good)) widest = std::max(widest, s.r - s.l);
+        if (!shaped && widest > 2.4 * std::max(real[0].size, real[1].size)) return {};
+        if (!shaped && std::min(real[0].segs.size(), real[1].segs.size()) < 8) return {};
+        if (!shaped && gutter) *gutter = (good.first().l + good.first().r) / 2;
+    }
+
+    // ---- in the order they are read: the text that the others stand around, then from the right (on a Hebrew page)
+    int he = 0, la = 0;
+    for (const Glyph& g : gs)
+        if (!g.s.isEmpty()) {
+            const auto d = g.s[0].direction();
+            he += d == QChar::DirR || d == QChar::DirAL;
+            la += d == QChar::DirL;
+        }
+    int main = -1;
+    for (int k = 0; k < real.size(); ++k) {
+        bool larger = true, amid = false, l = false, r = false;
+        for (int o = 0; o < real.size(); ++o) {
+            if (o == k) continue;
+            larger = larger && real[k].size > real[o].size * 1.1;
+            if (real[o].l < real[k].l - 10) l = true;
+            if (real[o].r > real[k].r + 10) r = true;
+        }
+        amid = l || r;
+        if (larger && amid && real[k].letters > bs.size() * 0.08) main = k;
+    }
+    QVector<int> order;
+    for (int k = 0; k < real.size(); ++k)
+        if (k != main) order << k;
+    // (around a text in the middle: the larger letters before the smaller ones, the commentaries before the notes in the margins)
+    QVector<int> rank(real.size(), 0);
+    if (main >= 0) {
+        QVector<double> by;
+        for (int k : std::as_const(order)) by << real[k].size;
+        std::sort(by.begin(), by.end(), std::greater<double>());
+        for (int k : std::as_const(order))
+            for (int i = 1; i < by.size() && by[i] > real[k].size - 0.01; ++i) rank[k] += by[i - 1] > by[i] * 1.2;
+    }
+    std::sort(order.begin(), order.end(), [&](int a, int b) {
+        const Text &u = real[a], &v = real[b];
+        if (rank[a] != rank[b]) return rank[a] < rank[b];
+        const double at = he > la ? v.r - u.r : u.l - v.l;
+        if (std::abs(at) > 12) return at < 0;
+        const double other = he > la ? v.l - u.l : u.r - v.r;
+        if (std::abs(other) > 60 && std::min(u.bottom, v.bottom) > std::max(u.top, v.top)) return other < 0;
+        return u.top < v.top;
+    });
+    if (main >= 0) order.prepend(main);
+    QVector<Stream> out;
+    for (int k : std::as_const(order)) {
+        Stream s;
+        for (int i : std::as_const(real[k].segs))
+            for (int b : std::as_const(segs[i].boxes)) {
+                s.glyphs << bs[b].glyph;
+                s.column.insert(bs[b].glyph, {segs[i].colL <= x0 + 0.5 ? std::max(x0, real[k].l) : segs[i].colL, segs[i].colR >= x1 - 0.5 ? std::min(x1, real[k].r) : segs[i].colR});
+            }
+        out << s;
+    }
+    return out;
+}
+
+void joinIndexes(QVector<Line>& lines);
+// The lines of a page. When there are several texts side by side, each is read by itself.
+QVector<Line> readLines(const QVector<Glyph>& gs, const PageGeom& geom, int* streams = nullptr, double* gutter = nullptr) {
+    const QVector<Stream> found = findStreams(gs, geom, gutter);
+    if (streams) *streams = int(found.size());
+    if (found.isEmpty()) {
+        QVector<Line> lines = buildLines(gs, geom);
+        joinIndexes(lines);
+        return lines;
+    }
+    QVector<int> of(gs.size(), 0);
+    for (int k = 0; k < found.size(); ++k)
+        for (int i : found[k].glyphs) of[i] = k + 1;
+    // a space goes with the letters before it
+    for (int i = 1; i < gs.size(); ++i)
+        if (gs[i].space && of[i] == 0) of[i] = of[i - 1];
+    QVector<Line> out;
+    for (int k = 0; k <= found.size(); ++k) {
+        QVector<Glyph> mine;
+        QVector<int> index;
+        for (int i = 0; i < gs.size(); ++i)
+            if (of[i] == k) mine << gs[i], index << i;
+        QVector<Line> lines = buildLines(mine, geom);
+        joinIndexes(lines);
+        if (k > 0)
+            for (Line& l : lines) {
+                l.stream = k;
+                // its column: that of a letter of it
+                for (int i = 0; i < mine.size() && l.colLeft < 0; ++i) {
+                    if (mine[i].space || !found[k - 1].column.contains(index[i])) continue;
+                    const QPointF p = geom.toView(QPointF((mine[i].left + mine[i].right) / 2, mine[i].baseline));
+                    if (std::abs(p.y() - l.baseline) > l.size * 0.2 || p.x() < l.rect.left() || p.x() > l.rect.right()) continue;
+                    const auto c = found[k - 1].column.value(index[i]);
+                    l.colLeft = std::min(c.first, l.rect.left());
+                    l.colRight = std::max(c.second, l.rect.right());
+                }
+            }
+        out += lines;
+    }
+    return out;
+}
+
 const QRegularExpression& bulletRe() {
     static const QRegularExpression re(QStringLiteral("^([\\x{2022}\\x{25CF}\\x{25CB}\\x{25AA}\\x{25A0}\\x{25E6}\\x{00B7}\\x{2013}\\x{2014}*\\-])\\s+"));
     return re;
@@ -785,6 +1176,32 @@ void orderRegion(QVector<Line>& lines, double x0, double x1, bool rtl, int depth
 
 void orderLines(QVector<Line>& lines, double pageWidth) {
     if (lines.isEmpty()) return;
+    if (std::any_of(lines.begin(), lines.end(), [](const Line& l) { return l.stream > 0; })) {
+        // what stands over all of the texts, then each of them, then the rest (notes at the sides, the foot)
+        double top = 1e9;
+        for (const Line& l : std::as_const(lines))
+            if (l.stream > 0) top = std::min(top, l.baseline);
+        QVector<Line> head, foot;
+        QMap<int, QVector<Line>> texts;
+        for (const Line& l : std::as_const(lines)) {
+            if (l.stream > 0) texts[l.stream] << l;
+            else if (l.baseline < top) head << l;
+            else foot << l;
+        }
+        const bool rtl = mostlyRtl(lines);
+        rowOrder(head, rtl);
+        rowOrder(foot, rtl);
+        lines = head;
+        for (auto it = texts.begin(); it != texts.end(); ++it) {
+            std::stable_sort(it->begin(), it->end(), [rtl](const Line& a, const Line& b) {
+                if (std::abs(a.baseline - b.baseline) > 0.5 * std::min(a.size, b.size)) return a.baseline < b.baseline;
+                return rtl ? a.rect.right() > b.rect.right() : a.rect.left() < b.rect.left();
+            });
+            lines += *it;
+        }
+        lines += foot;
+        return;
+    }
     orderRegion(lines, 0, pageWidth, mostlyRtl(lines), 0);
 }
 
@@ -808,6 +1225,10 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
     }
     const double middle = pageWidth / 2;
     auto isCentered = [&](const Line& l) {
+        if (l.stream > 0) {  // in its own column
+            const double left = l.rect.left() - l.colLeft, right = l.colRight - l.rect.right();
+            return left > l.size * 1.5 && right > l.size * 1.5 && std::abs(left - right) < l.size;
+        }
         const double left = l.rect.left() - colLeft, right = colRight - l.rect.right();
         return std::abs(l.rect.center().x() - middle) < pageWidth * 0.02 && left > l.size * 2 && right > l.size * 2 && std::abs(left - right) < pageWidth * 0.06;
     };
@@ -815,6 +1236,7 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
     QVector<bool> middleOf(lines.size(), false);
     for (int i = 0; i + 1 < lines.size(); ++i) {
         const Line &a = lines[i], &b = lines[i + 1];
+        if (a.stream > 0 || b.stream > 0) continue;
         const double dy = b.baseline - a.baseline;
         if (dy > a.size * 0.5 && dy < a.size * 3 && std::abs(a.rect.center().x() - b.rect.center().x()) < 2.5 && std::abs(a.rect.width() - b.rect.width()) > a.size &&
             std::abs(a.rect.right() - b.rect.right()) > 4)
@@ -834,6 +1256,7 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
     // the line ended before the edge, though the next word had room: the writer began a new line
     auto endedEarly = [&](const Line& prev, const Line& next) {
         if (next.words.isEmpty()) return false;
+        if (prev.stream > 0) return (prev.rtl ? prev.rect.left() - prev.colLeft : prev.colRight - prev.rect.right()) > next.words.first().rect.width() + next.size * 0.8;
         const double room = prev.rtl ? prev.rect.left() - colLeft : colRight - prev.rect.right();
         // (inside a narrow column of its own, by the wider of the two lines)
         const double own = prev.rtl ? prev.rect.left() - next.rect.left() : next.rect.right() - prev.rect.right();
@@ -869,7 +1292,7 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
             const bool sameStyle = std::abs(l.size - b.size) <= 0.12 * b.size && (l.bold == b.bold || look.contains(char(Plain)) != look.contains(char(Bold)) ? l.bold == b.bold || b.look.contains(char(Plain)) : true) && l.rtl == b.rtl;
             const bool close = gap > 0.5 * b.size && gap <= 1.8 * b.size && (spacing == 0 || std::abs(gap - spacing) <= 0.35 * spacing);
             const bool overlaps = l.rect.right() > b.rect.left() && l.rect.left() < b.rect.right();
-            if (b.kind != Block::Kind::Image && sameStyle && close && overlaps && !(centered && b.centered) && !endedEarly(lastLine, l) && !question.match(text).hasMatch()) {
+            if (b.kind != Block::Kind::Image && l.stream == b.stream && sameStyle && close && overlaps && !(centered && b.centered) && !endedEarly(lastLine, l) && !question.match(text).hasMatch()) {
                 lastLine = l;
                 if (spacing == 0) spacing = gap;
                 lastBaseline = l.baseline;
@@ -879,6 +1302,7 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
                 ++b.lines;
                 b.leading = b.leading == 0 ? gap : (b.leading * (b.lines - 2) + gap) / (b.lines - 1);
                 b.rect = b.rect.united(l.rect);
+                if (l.stream > 0) b.column = b.column.united(QRectF(QPointF(l.colLeft, l.rect.top()), QPointF(l.colRight, l.rect.bottom())));
                 continue;
             }
         }
@@ -895,6 +1319,8 @@ QVector<Block> buildBlocks(const QVector<Line>& lines, double pageWidth) {
         b.bold = l.bold;
         b.italic = l.italic;
         b.rtl = l.rtl;
+        b.stream = l.stream;
+        if (l.stream > 0) b.column = QRectF(QPointF(l.colLeft, l.rect.top()), QPointF(l.colRight, l.rect.bottom()));
         blocks.push_back(b);
         spacing = 0;
         lastBaseline = l.baseline;
@@ -1790,8 +2216,8 @@ QVector<Page> analyze(PdfDocument& doc, const QList<int>& pagesIn, const Options
             for (const QRectF& r : findFormulas(things, gs, geom, QRectF(QPointF(0, 0), page.size)))
                 if (std::none_of(seen.cbegin(), seen.cend(), [&](const Block& b) { return b.rect.contains(r.center()); })) show(r);
         }
-        QVector<Line> lines = buildLines(gs, geom);
-        joinIndexes(lines);
+        double between = -1;
+        QVector<Line> lines = readLines(gs, geom, &page.streams, &between);
         // underlined words
         for (const Drawn& d : things) {
             if (!d.rule) continue;
@@ -1802,8 +2228,8 @@ QVector<Page> analyze(PdfDocument& doc, const QList<int>& pagesIn, const Options
                         for (char& c : w.look) c = char(c | Underlined);
             }
         }
-        if (opt.tables) tables += textTables(lines);
-        page.gutter = findGutter(lines, 0, page.size.width());
+        if (opt.tables && page.streams == 0) tables += textTables(lines);
+        page.gutter = page.streams > 0 ? between : findGutter(lines, 0, page.size.width());
         orderLines(lines, page.size.width());
         page.blocks = buildBlocks(lines, page.size.width());
         const int textBlocks = int(page.blocks.size());
@@ -1903,7 +2329,7 @@ QVector<Page> analyze(PdfDocument& doc, const QList<int>& pagesIn, const Options
                 page.blocks.push_back(blk);
             }
         }
-        if (page.gutter < 0) {
+        if (page.gutter < 0 && page.streams == 0) {
             std::stable_sort(page.blocks.begin(), page.blocks.end(), [](const Block& a, const Block& b) { return a.rect.top() < b.rect.top() - 2; });
         } else {
             // two columns: the text is in reading order; tables and pictures go where they stand in their column
@@ -1948,6 +2374,7 @@ QVector<Page> analyze(PdfDocument& doc, const QList<int>& pagesIn, const Options
                 if (!b.image.isNull()) {
                     page.blocks = {b};
                     page.gutter = -1;
+                    page.streams = 0;
                 }
             }
         }
@@ -1996,8 +2423,7 @@ QVector<Line> pageLines(PdfDocument& doc, int pg) {
     FPDF_TEXTPAGE tp = core->textPage(pg);
     if (!tp) return {};
     const PageGeom geom = core->geom(pg);
-    QVector<Line> lines = buildLines(glyphs(tp, geom, core->page(pg)), geom);
-    joinIndexes(lines);
+    QVector<Line> lines = readLines(glyphs(tp, geom, core->page(pg)), geom);
     orderLines(lines, geom.viewSize().width());
     return lines;
 }
@@ -2009,7 +2435,7 @@ QVector<WordBox> pageWords(PdfDocument& doc, int pg) {
     FPDF_TEXTPAGE tp = core->textPage(pg);
     if (!tp) return out;
     const PageGeom geom = core->geom(pg);
-    QVector<Line> lines = buildLines(glyphs(tp, geom, core->page(pg)), geom);
+    QVector<Line> lines = readLines(glyphs(tp, geom, core->page(pg)), geom);
     orderLines(lines, geom.viewSize().width());
     for (const Line& l : lines) out += l.words;
     return out;

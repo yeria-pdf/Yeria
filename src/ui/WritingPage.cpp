@@ -369,8 +369,20 @@ void WritingPage::load(const compose::Parts& parts, const QString& pictures) {
     recount();
     place();
     moveCursor(QTextCursor::Start);
-    QTimer::singleShot(80, this, [this] {
-        if (textCursor().position() == 0) verticalScrollBar()->setValue(0);
+    // a page of Gemara begins in the box of the Gemara, not over it
+    int begin = 0;
+    if (const QTextBlock first = document()->begin(); first.length() <= 1 && first.next().isValid()) {
+        const QTextFrame* f = QTextCursor(first.next()).currentFrame();
+        if (f && f->frameFormat().stringProperty(cp::kBox) == QLatin1String("gemara")) {
+            QTextBlock b = first.next();
+            if (b.blockFormat().stringProperty(cp::kKind) == QLatin1String("title") && b.next().isValid()) b = b.next();
+            QTextCursor c(b);
+            begin = c.position();
+            setTextCursor(c);
+        }
+    }
+    QTimer::singleShot(80, this, [this, begin] {
+        if (textCursor().position() == begin) verticalScrollBar()->setValue(0);
     });
 }
 
