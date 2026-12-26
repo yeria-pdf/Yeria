@@ -2292,6 +2292,7 @@ RU = {
 "<p style='font-size:12pt'>Open source, without advertisements and without payment. Your documents stay on your computer.</p>": "<p style='font-size:12pt'>Открытый код, без рекламы и без оплаты. Ваши документы остаются на вашем компьютере.</p>",
 "Yeria on the internet": "Yeria в интернете",
 "What is new": "Что нового",
+"<p style='font-size:15pt'><b>The earth is the Lord's, and all that fills it</b></p><p style='font-size:12pt'>Written by elazar613</p><p style='font-size:13pt'><b>Dedicated to the people of Israel</b></p>": "<p style='font-size:15pt'><b>Господня земля и всё, что наполняет её</b></p><p style='font-size:12pt'>Написано elazar613</p><p style='font-size:13pt'><b>Посвящается народу Израиля</b></p>",
 "Themes": "Темы",
 "Shade": "Оттенок",
 "Start": "Начать",

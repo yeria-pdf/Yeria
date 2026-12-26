@@ -2292,6 +2292,7 @@ HE = {
 "<p style='font-size:12pt'>Open source, without advertisements and without payment. Your documents stay on your computer.</p>": "<p style='font-size:12pt'>קוד פתוח, בלי פרסומות ובלי תשלום. המסמכים שלכם נשארים במחשב שלכם.</p>",
 "Yeria on the internet": "יריעה באינטרנט",
 "What is new": "מה חדש",
+"<p style='font-size:15pt'><b>The earth is the Lord's, and all that fills it</b></p><p style='font-size:12pt'>Written by elazar613</p><p style='font-size:13pt'><b>Dedicated to the people of Israel</b></p>": "<p style='font-size:15pt'><b>להשם הארץ ומלואה</b></p><p style='font-size:12pt'>נכתב על ידי elazar613</p><p style='font-size:13pt'><b>מוקדש לעם ישראל</b></p>",
 "Themes": "ערכות נושא",
 "Shade": "גוון",
 "Start": "להתחיל",

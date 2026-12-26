@@ -985,9 +985,9 @@ void showAbout(QWidget* parent, const std::function<void()>& report) {
     dedication->setTextFormat(Qt::RichText);
     dedication->setWordWrap(true);
     dedication->setAlignment(Qt::AlignCenter);
-    dedication->setText(QDialog::tr("<p style='font-size:15pt'><b>Dedicated to the people of Israel</b></p>"
-                                    "<p style='font-size:12pt'>and to the one who dreamed of it and pushed for it to be simple, "
-                                    "readable and kind to everyone who works with documents.</p>"));
+    dedication->setText(QDialog::tr("<p style='font-size:15pt'><b>The earth is the Lord's, and all that fills it</b></p>"
+                                    "<p style='font-size:12pt'>Written by elazar613</p>"
+                                    "<p style='font-size:13pt'><b>Dedicated to the people of Israel</b></p>"));
     dedication->setFrameShape(QFrame::StyledPanel);
     dedication->setMargin(16);
     al->addWidget(dedication);

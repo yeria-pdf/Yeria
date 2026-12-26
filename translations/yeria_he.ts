@@ -511,8 +511,8 @@ Enter the password to open it:</source>
         <translation>&lt;p style='font-size:12pt'&gt;קוד פתוח, בלי פרסומות ובלי תשלום. המסמכים שלכם נשארים במחשב שלכם.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;and to the one who dreamed of it and pushed for it to be simple, readable and kind to everyone who works with documents.&lt;/p&gt;</source>
-        <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;מוקדש לעם ישראל&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;ולמי שחלם עליה ודחף שתהיה פשוטה, קריאה וטובה לכל מי שעובד עם מסמכים.&lt;/p&gt;</translation>
+        <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;The earth is the Lord's, and all that fills it&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;Written by elazar613&lt;/p&gt;&lt;p style='font-size:13pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;</source>
+        <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;להשם הארץ ומלואה&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;נכתב על ידי elazar613&lt;/p&gt;&lt;p style='font-size:13pt'&gt;&lt;b&gt;מוקדש לעם ישראל&lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>What is new</source>

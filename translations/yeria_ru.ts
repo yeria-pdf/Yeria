@@ -512,8 +512,8 @@ Enter the password to open it:</source>
         <translation>&lt;p style='font-size:12pt'&gt;Открытый код, без рекламы и без оплаты. Ваши документы остаются на вашем компьютере.&lt;/p&gt;</translation>
     </message>
     <message>
-        <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;and to the one who dreamed of it and pushed for it to be simple, readable and kind to everyone who works with documents.&lt;/p&gt;</source>
-        <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Посвящается народу Израиля&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;и тому, кто мечтал о ней и добивался, чтобы она была простой, понятной и доброй ко всем, кто работает с документами.&lt;/p&gt;</translation>
+        <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;The earth is the Lord's, and all that fills it&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;Written by elazar613&lt;/p&gt;&lt;p style='font-size:13pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;</source>
+        <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Господня земля и всё, что наполняет её&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;Написано elazar613&lt;/p&gt;&lt;p style='font-size:13pt'&gt;&lt;b&gt;Посвящается народу Израиля&lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>What is new</source>
