@@ -32,6 +32,11 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.2"),
+         {
+             {"download", WhatsNewDialog::tr("Updating, step by step"),
+              WhatsNewDialog::tr("When a new version comes out, Yeria also says what to do if Windows shows a blue window while it is being installed.")},
+         }},
         {QStringLiteral("0.2.1"),
          {
              {"link", WhatsNewDialog::tr("Yeria has a site"),
@@ -202,6 +207,7 @@ bool showUpdate(QWidget* parent, const Updater::Release& r) {
         lay->addWidget(notes, 1);
     }
     lay->addWidget(text(WhatsNewDialog::tr("The download opens in your browser. When it ends, close Yeria and open the file that was downloaded."), 1.0, false, &d));
+    lay->addWidget(text(WhatsNewDialog::tr("If Windows shows a blue window: \"More info\", and then \"Run anyway\". (Yeria has no digital signature yet.)"), 1.0, false, &d));
     auto* row = new QHBoxLayout;
     auto* skip = new QPushButton(WhatsNewDialog::tr("Skip this version"), &d);
     auto* later = new QPushButton(WhatsNewDialog::tr("Later"), &d);

@@ -8145,6 +8145,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>יריעה בתוך וורד</translation>
     </message>
     <message>
+        <source>Updating, step by step</source>
+        <translation>עדכון, צעד אחר צעד</translation>
+    </message>
+    <message>
+        <source>When a new version comes out, Yeria also says what to do if Windows shows a blue window while it is being installed.</source>
+        <translation>כשיוצאת גרסה חדשה, יריעה מסבירה גם מה עושים אם ווינדוס מציג חלון כחול בזמן ההתקנה.</translation>
+    </message>
+    <message>
         <source>Yeria has a site</source>
         <translation>ליריעה יש אתר</translation>
     </message>
@@ -8287,6 +8295,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>The download opens in your browser. When it ends, close Yeria and open the file that was downloaded.</source>
         <translation>ההורדה נפתחת בדפדפן. כשהיא מסתיימת, סוגרים את יריעה ופותחים את הקובץ שירד.</translation>
+    </message>
+    <message>
+        <source>If Windows shows a blue window: "More info", and then "Run anyway". (Yeria has no digital signature yet.)</source>
+        <translation>אם ווינדוס מציג חלון כחול: לוחצים "מידע נוסף", ואז "הפעל בכל מקרה". (ליריעה אין עדיין חתימה דיגיטלית.)</translation>
     </message>
     <message>
         <source>Skip this version</source>

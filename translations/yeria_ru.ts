@@ -8194,6 +8194,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Yeria внутри Word</translation>
     </message>
     <message>
+        <source>Updating, step by step</source>
+        <translation>Обновление шаг за шагом</translation>
+    </message>
+    <message>
+        <source>When a new version comes out, Yeria also says what to do if Windows shows a blue window while it is being installed.</source>
+        <translation>Когда выходит новая версия, Yeria объясняет и что делать, если Windows покажет синее окно во время установки.</translation>
+    </message>
+    <message>
         <source>Yeria has a site</source>
         <translation>У Yeria есть сайт</translation>
     </message>
@@ -8336,6 +8344,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>The download opens in your browser. When it ends, close Yeria and open the file that was downloaded.</source>
         <translation>Загрузка откроется в браузере. Когда она закончится, закройте Yeria и откройте загруженный файл.</translation>
+    </message>
+    <message>
+        <source>If Windows shows a blue window: "More info", and then "Run anyway". (Yeria has no digital signature yet.)</source>
+        <translation>Если Windows покажет синее окно: «Подробнее», затем «Выполнить в любом случае». (У Yeria пока нет цифровой подписи.)</translation>
     </message>
     <message>
         <source>Skip this version</source>
