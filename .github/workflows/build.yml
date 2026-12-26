@@ -27,10 +27,10 @@ jobs:
         shell: pwsh
         run: |
           cd third_party
-          Invoke-WebRequest https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8206/pdfium-win-x64.tgz -OutFile pdfium.tgz
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8206/pdfium-win-x64.tgz -OutFile pdfium.tgz
           New-Item -ItemType Directory pdfium | Out-Null
           tar -xzf pdfium.tgz -C pdfium
-          Invoke-WebRequest https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc64.zip -OutFile qpdf.zip
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc64.zip -OutFile qpdf.zip
           Expand-Archive qpdf.zip -DestinationPath .
           Rename-Item qpdf-12.4.3-msvc64 qpdf
 
@@ -47,14 +47,24 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
           cd third_party
-          git clone --depth 1 https://github.com/microsoft/vcpkg.git vcpkg
+          # (the recipes of one day, the same that Yeria is built with at home)
+          git init -q vcpkg
+          git -C vcpkg fetch -q --depth 1 https://github.com/microsoft/vcpkg.git d07e37a8b507a250a09696253b41e1a82df0240e
+          git -C vcpkg checkout -q FETCH_HEAD
           .\vcpkg\bootstrap-vcpkg.bat -disableMetrics
-          .\vcpkg\vcpkg.exe install "tesseract[core]:x64-windows-static-md" --disable-metrics
+          .\vcpkg\vcpkg.exe install "tesseract[core]:x64-windows-static-md" --disable-metrics 2>&1 | Tee-Object vcpkg.log
+          if ($LASTEXITCODE -ne 0) {
+            # (the end of the log on the page of the run, where everybody can read it)
+            $end = (Get-Content vcpkg.log -Tail 40) -join '%0A'
+            Write-Output "::error title=vcpkg::$end"
+            Get-ChildItem vcpkg\buildtrees\*\*-err.log, vcpkg\buildtrees\*\*-out.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 2 | ForEach-Object { Write-Output "::error title=$($_.Name)::$((Get-Content $_ -Tail 25) -join '%0A')" }
+            exit 1
+          }
           New-Item -ItemType Directory tessdata | Out-Null
-          foreach ($l in 'heb', 'eng') { Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_best/raw/main/$l.traineddata" -OutFile "tessdata\$l.traineddata" }
-          Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata" -OutFile "tessdata\rus.traineddata"
-          Invoke-WebRequest "https://gitlab.com/pninim.org/tessdata_heb_rashi/-/raw/main/tesseract_4.1.1/heb_rashi.traineddata" -OutFile "tessdata\heb_rashi.traineddata"
-          Invoke-WebRequest "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/LICENSE" -OutFile "tessdata\LICENSE"
+          foreach ($l in 'heb', 'eng') { Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://github.com/tesseract-ocr/tessdata_best/raw/main/$l.traineddata" -OutFile "tessdata\$l.traineddata" }
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata" -OutFile "tessdata\rus.traineddata"
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://gitlab.com/pninim.org/tessdata_heb_rashi/-/raw/main/tesseract_4.1.1/heb_rashi.traineddata" -OutFile "tessdata\heb_rashi.traineddata"
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/LICENSE" -OutFile "tessdata\LICENSE"
 
       - name: Build
         shell: cmd
