@@ -1001,7 +1001,7 @@ void showAbout(QWidget* parent, const std::function<void()>& report) {
         row->addWidget(b);
     };
     button("sparkles", QDialog::tr("What is new"), [&dlg] { WhatsNewDialog({}, true, &dlg).exec(); });
-    button("link", QDialog::tr("Yeria on the internet"), [] { QDesktopServices::openUrl(QUrl(QStringLiteral(YERIA_PROJECT_URL))); });
+    button("link", QDialog::tr("Yeria on the internet"), [] { QDesktopServices::openUrl(QUrl(QStringLiteral(YERIA_SITE_URL))); });
     if (report) button("alert-triangle", QDialog::tr("Report a problem"), [&dlg, report] { dlg.accept(), QTimer::singleShot(0, qApp, report); });
     row->addStretch();
     al->addLayout(row);

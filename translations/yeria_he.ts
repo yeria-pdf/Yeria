@@ -8145,6 +8145,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>יריעה בתוך וורד</translation>
     </message>
     <message>
+        <source>Yeria has a site</source>
+        <translation>ליריעה יש אתר</translation>
+    </message>
+    <message>
+        <source>With the download and a short explanation, to send to whoever needs it: Help &gt; About Yeria &gt; Yeria on the internet.</source>
+        <translation>עם ההורדה והסבר קצר, כדי לשלוח לכל מי שצריך: עזרה &gt; אודות יריעה &gt; יריעה באינטרנט.</translation>
+    </message>
+    <message>
         <source>Write a document in Yeria</source>
         <translation>כותבים מסמך ביריעה</translation>
     </message>

@@ -8194,6 +8194,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Yeria внутри Word</translation>
     </message>
     <message>
+        <source>Yeria has a site</source>
+        <translation>У Yeria есть сайт</translation>
+    </message>
+    <message>
+        <source>With the download and a short explanation, to send to whoever needs it: Help &gt; About Yeria &gt; Yeria on the internet.</source>
+        <translation>Со ссылкой на загрузку и кратким описанием, чтобы отправить тому, кому нужно: Справка &gt; О программе Yeria &gt; Yeria в интернете.</translation>
+    </message>
+    <message>
         <source>Write a document in Yeria</source>
         <translation>Документ пишется в Yeria</translation>
     </message>

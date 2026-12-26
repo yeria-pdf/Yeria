@@ -2293,6 +2293,8 @@ HE = {
 "Yeria on the internet": "יריעה באינטרנט",
 "What is new": "מה חדש",
 "<p style='font-size:15pt'><b>The earth is the Lord's, and all that fills it</b></p><p style='font-size:12pt'>Written by elazar613</p><p style='font-size:13pt'><b>Dedicated to the people of Israel</b></p>": "<p style='font-size:15pt'><b>להשם הארץ ומלואה</b></p><p style='font-size:12pt'>נכתב על ידי elazar613</p><p style='font-size:13pt'><b>מוקדש לעם ישראל</b></p>",
+"Yeria has a site": "ליריעה יש אתר",
+"With the download and a short explanation, to send to whoever needs it: Help > About Yeria > Yeria on the internet.": "עם ההורדה והסבר קצר, כדי לשלוח לכל מי שצריך: עזרה > אודות יריעה > יריעה באינטרנט.",
 "Themes": "ערכות נושא",
 "Shade": "גוון",
 "Start": "להתחיל",

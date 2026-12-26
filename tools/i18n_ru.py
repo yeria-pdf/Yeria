@@ -2293,6 +2293,8 @@ RU = {
 "Yeria on the internet": "Yeria в интернете",
 "What is new": "Что нового",
 "<p style='font-size:15pt'><b>The earth is the Lord's, and all that fills it</b></p><p style='font-size:12pt'>Written by elazar613</p><p style='font-size:13pt'><b>Dedicated to the people of Israel</b></p>": "<p style='font-size:15pt'><b>Господня земля и всё, что наполняет её</b></p><p style='font-size:12pt'>Написано elazar613</p><p style='font-size:13pt'><b>Посвящается народу Израиля</b></p>",
+"Yeria has a site": "У Yeria есть сайт",
+"With the download and a short explanation, to send to whoever needs it: Help > About Yeria > Yeria on the internet.": "Со ссылкой на загрузку и кратким описанием, чтобы отправить тому, кому нужно: Справка > О программе Yeria > Yeria в интернете.",
 "Themes": "Темы",
 "Shade": "Оттенок",
 "Start": "Начать",

@@ -3,3 +3,4 @@
 
 #define YERIA_PROJECT "yeria-pdf/Yeria"
 #define YERIA_PROJECT_URL "https://github.com/" YERIA_PROJECT
+#define YERIA_SITE_URL "https://yeria-pdf.github.io/Yeria/"

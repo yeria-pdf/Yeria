@@ -103,14 +103,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "יריעה ${{ github.ref_name }}"
-          body: |
-            **להתקנה מורידים את `Yeria-setup.exe` ופותחים אותו.** צריך Windows 10 או 11 של 64 סיביות, בלי הרשאות מנהל.
-
-            אם ווינדוס כותב "Windows הגן על המחשב שלך": להתקנה אין עדיין חתימה דיגיטלית. בודקים שהקובץ ירד מהדף הזה, לוחצים "מידע נוסף" ואז "הפעל בכל זאת".
-
-            זו גרסת ניסיון. שמרו עותק של מסמכים חשובים לפני שמשנים אותם. נתקלתם בתקלה? בתוכנה: עזרה > דיווח על בעיה.
-
-            `Yeria-portable-win64.zip` הוא אותה תוכנה בלי התקנה. הקבצים `qt*.tar.xz` הם קוד המקור של ספריית Qt, ומי שרק מתקין לא צריך אותם.
+          # (what is new comes first: Yeria shows it when it offers the update)
+          body_path: docs/release-notes.md
           files: |
             dist/*.zip
             dist/*-setup.exe
