@@ -503,12 +503,28 @@ Enter the password to open it:</source>
         <translation>אודות יריעה</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;Yeria %1&lt;/h2&gt;&lt;p&gt;A free PDF editor, made for Hebrew from the start.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;יריעה %1&lt;/h2&gt;&lt;p&gt;עורך PDF חינמי, שנבנה לעברית מהיסוד.&lt;/p&gt;</translation>
+        <source>&lt;h1&gt;Yeria&lt;/h1&gt;&lt;p style='font-size:12pt'&gt;A free PDF editor, made for Hebrew from the start.&lt;br&gt;Version %1&lt;/p&gt;</source>
+        <translation>&lt;h1&gt;יריעה&lt;/h1&gt;&lt;p style='font-size:12pt'&gt;עורך PDF חינמי, שנבנה לעברית מהיסוד.&lt;br&gt;גרסה %1&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p style='font-size:12pt'&gt;Open source, without advertisements and without payment. Your documents stay on your computer.&lt;/p&gt;</source>
+        <translation>&lt;p style='font-size:12pt'&gt;קוד פתוח, בלי פרסומות ובלי תשלום. המסמכים שלכם נשארים במחשב שלכם.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;and to the one who dreamed of it and pushed for it to be simple, readable and kind to everyone who works with documents.&lt;/p&gt;</source>
         <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;מוקדש לעם ישראל&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;ולמי שחלם עליה ודחף שתהיה פשוטה, קריאה וטובה לכל מי שעובד עם מסמכים.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>What is new</source>
+        <translation>מה חדש</translation>
+    </message>
+    <message>
+        <source>Yeria on the internet</source>
+        <translation>יריעה באינטרנט</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>דיווח על בעיה</translation>
     </message>
     <message>
         <source>About</source>

@@ -1,3 +1,4 @@
+#include "app/Project.h"
 #include "app/Updater.h"
 
 #include "app/Settings.h"
@@ -13,8 +14,8 @@
 
 namespace yeria {
 
-static const char* kLatest = "https://api.github.com/repos/Elazar613/Yeria/releases/latest";
-static const char* kReleases = "/Elazar613/Yeria/releases/";  // the only place a download may come from
+static const char* kLatest = "https://api.github.com/repos/" YERIA_PROJECT "/releases/latest";
+static const char* kReleases = "/" YERIA_PROJECT "/releases/";  // the only place a download may come from
 
 static bool newerThanThis(const QString& version) {
     const QVersionNumber v = QVersionNumber::fromString(version);

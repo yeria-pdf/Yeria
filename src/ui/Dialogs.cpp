@@ -1,4 +1,6 @@
 #include "ui/Dialogs.h"
+#include "ui/WhatsNew.h"
+#include "app/Project.h"
 #include "app/ShownPath.h"
 
 #include "app/Icons.h"
@@ -8,6 +10,7 @@
 #include "core/Pdfium.h"
 #include "core/QpdfTools.h"
 
+#include <QTimer>
 #include <QApplication>
 #include <QPainter>
 #include <QFontMetricsF>
@@ -955,7 +958,7 @@ QSizeF InsertBlankDialog::pageSize() const {
 int InsertBlankDialog::count() const { return m_count->value(); }
 
 // ============================================================ about
-void showAbout(QWidget* parent) {
+void showAbout(QWidget* parent, const std::function<void()>& report) {
     QDialog dlg(parent);
     dlg.setWindowTitle(QDialog::tr("About Yeria"));
     auto* lay = new QVBoxLayout(&dlg);
@@ -966,11 +969,18 @@ void showAbout(QWidget* parent) {
     auto* head = new QHBoxLayout;
     auto* icon = new QLabel(about);
     icon->setPixmap(Icons::appIcon().pixmap(72, 72));
-    auto* title = new QLabel(QDialog::tr("<h2>Yeria %1</h2><p>A free PDF editor, made for Hebrew from the start.</p>").arg(YERIA_VERSION), about);
+    auto* title = new QLabel(QDialog::tr("<h1>Yeria</h1><p style='font-size:12pt'>A free PDF editor, made for Hebrew from the start.<br>Version %1</p>").arg(YERIA_VERSION), about);
     title->setTextFormat(Qt::RichText);
-    head->addWidget(icon);
+    head->addWidget(icon, 0, Qt::AlignTop);
     head->addWidget(title, 1);
+    head->setSpacing(16);
+    al->setContentsMargins(20, 20, 20, 20);
+    al->setSpacing(16);
     al->addLayout(head);
+    auto* words = new QLabel(QDialog::tr("<p style='font-size:12pt'>Open source, without advertisements and without payment. Your documents stay on your computer.</p>"), about);
+    words->setTextFormat(Qt::RichText);
+    words->setWordWrap(true);
+    al->addWidget(words);
     auto* dedication = new QLabel(about);
     dedication->setTextFormat(Qt::RichText);
     dedication->setWordWrap(true);
@@ -982,6 +992,19 @@ void showAbout(QWidget* parent) {
     dedication->setMargin(16);
     al->addWidget(dedication);
     al->addStretch();
+    auto* row = new QHBoxLayout;
+    auto button = [&](const char* sign, const QString& name, const std::function<void()>& act) {
+        auto* b = new QPushButton(Icons::get(sign), name, about);
+        b->setAutoDefault(false);
+        b->setMinimumHeight(36);
+        QObject::connect(b, &QPushButton::clicked, &dlg, act);
+        row->addWidget(b);
+    };
+    button("sparkles", QDialog::tr("What is new"), [&dlg] { WhatsNewDialog({}, true, &dlg).exec(); });
+    button("link", QDialog::tr("Yeria on the internet"), [] { QDesktopServices::openUrl(QUrl(QStringLiteral(YERIA_PROJECT_URL))); });
+    if (report) button("alert-triangle", QDialog::tr("Report a problem"), [&dlg, report] { dlg.accept(), QTimer::singleShot(0, qApp, report); });
+    row->addStretch();
+    al->addLayout(row);
     tabs->addTab(about, QDialog::tr("About"));
     // ---- licences
     auto* page = new QWidget(tabs);
@@ -997,7 +1020,7 @@ void showAbout(QWidget* parent) {
                              "<p>Built with Qt %2 (LGPL 3), PDFium (BSD, Apache 2.0), qpdf %3 (Apache 2.0), Tesseract and its language files (Apache 2.0), "
                              "Leptonica (BSD) and Tabler Icons (MIT). It is based in part on the work of the Independent JPEG Group and of the FreeType Project.</p>"
                              "<p>The Qt libraries are separate files that you may replace. Their source code: <a href='%4'>download.qt.io</a></p>")
-                     .arg(QStringLiteral("https://github.com/Elazar613/Yeria"), QString::fromLatin1(qVersion()), qpdftools::version(),
+                     .arg(QStringLiteral(YERIA_PROJECT_URL), QString::fromLatin1(qVersion()), qpdftools::version(),
                           QStringLiteral("https://download.qt.io/archive/qt/%1/%2/submodules/").arg(QString::fromLatin1(qVersion()).section('.', 0, 1), QString::fromLatin1(qVersion()))));
     pl->addWidget(lic, 1);
     auto* texts = new QPushButton(Icons::get("file-text"), QDialog::tr("All the components and their licenses"), page);
@@ -1010,7 +1033,7 @@ void showAbout(QWidget* parent) {
     auto* box = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
     QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     lay->addWidget(box);
-    dlg.resize(520, 380);
+    dlg.resize(620, 470);
     dlg.exec();
 }
 

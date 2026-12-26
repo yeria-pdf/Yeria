@@ -4,6 +4,7 @@
 #include "core/QpdfTools.h"
 #include "core/Tools.h"
 
+#include <functional>
 #include <QDialog>
 #include <QImage>
 #include <QMap>
@@ -259,6 +260,6 @@ private:
 
 QSizeF paperSize(const QString& id);  // "A4", "A3", "A5", "Letter", "Legal"
 
-void showAbout(QWidget* parent);
+void showAbout(QWidget* parent, const std::function<void()>& report = {});  // `report`: opens the window for reporting a problem
 
 }  // namespace yeria

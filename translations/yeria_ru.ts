@@ -504,12 +504,28 @@ Enter the password to open it:</source>
         <translation>О программе Yeria</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;Yeria %1&lt;/h2&gt;&lt;p&gt;A free PDF editor, made for Hebrew from the start.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;Yeria %1&lt;/h2&gt;&lt;p&gt;Бесплатный редактор PDF, созданный для иврита с самого начала.&lt;/p&gt;</translation>
+        <source>&lt;h1&gt;Yeria&lt;/h1&gt;&lt;p style='font-size:12pt'&gt;A free PDF editor, made for Hebrew from the start.&lt;br&gt;Version %1&lt;/p&gt;</source>
+        <translation>&lt;h1&gt;Yeria&lt;/h1&gt;&lt;p style='font-size:12pt'&gt;Бесплатный редактор PDF, созданный для иврита с самого начала.&lt;br&gt;Версия %1&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p style='font-size:12pt'&gt;Open source, without advertisements and without payment. Your documents stay on your computer.&lt;/p&gt;</source>
+        <translation>&lt;p style='font-size:12pt'&gt;Открытый код, без рекламы и без оплаты. Ваши документы остаются на вашем компьютере.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Dedicated to the people of Israel&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;and to the one who dreamed of it and pushed for it to be simple, readable and kind to everyone who works with documents.&lt;/p&gt;</source>
         <translation>&lt;p style='font-size:15pt'&gt;&lt;b&gt;Посвящается народу Израиля&lt;/b&gt;&lt;/p&gt;&lt;p style='font-size:12pt'&gt;и тому, кто мечтал о ней и добивался, чтобы она была простой, понятной и доброй ко всем, кто работает с документами.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>What is new</source>
+        <translation>Что нового</translation>
+    </message>
+    <message>
+        <source>Yeria on the internet</source>
+        <translation>Yeria в интернете</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>Сообщить о проблеме</translation>
     </message>
     <message>
         <source>About</source>

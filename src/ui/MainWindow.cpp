@@ -1110,7 +1110,7 @@ void MainWindow::createMenus() {
     help->addAction(report);
     help->addSeparator();
     QAction* about = act("info-circle", tr("About Yeria"));
-    connect(about, &QAction::triggered, this, [this] { showAbout(this); });
+    connect(about, &QAction::triggered, this, [this, report] { showAbout(this, [report] { report->trigger(); }); });
     help->addAction(about);
     QAction* aboutQt = act({}, tr("About Qt"));
     connect(aboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
