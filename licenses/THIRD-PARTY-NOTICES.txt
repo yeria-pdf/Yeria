@@ -64,6 +64,7 @@ Qt entry point library 6.12.1                                            BSD-3-C
 Tabler Icons, Copyright (c) 2020-2024 Pawel Kuna                         MIT                    tabler-icons/
 Dictionary of Hebrew vowel signs: Project Ben-Yehuda, Open Scriptures
   Hebrew Bible, Hebrew Wiktionary and their contributors                 CC BY-SA 4.0           niqqud/
+Noto Rashi Hebrew (font), Copyright 2022 The Noto Project Authors        OFL-1.1                noto-rashi/
 
 
 Inside pdfium.dll
