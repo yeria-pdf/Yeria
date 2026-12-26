@@ -344,7 +344,8 @@ QString withOpts(const QString& code, const Opts& o) {
 
 QString boxColour(const QString& kind) {
     return kind == QLatin1String("tip") ? QStringLiteral("#1f4e9e") : kind == QLatin1String("warn") ? QStringLiteral("#c2560a") : kind == QLatin1String("calc") ? QStringLiteral("#1d7a46")
-           : kind == QLatin1String("gemara") ? QStringLiteral("#8a5a00") : kind == QLatin1String("rashi") ? QStringLiteral("#1f4e9e") : kind == QLatin1String("tosafot") ? QStringLiteral("#1d7a46") : QStringLiteral("#222222");
+           : kind == QLatin1String("gemara") ? QStringLiteral("#8a5a00") : kind == QLatin1String("rashi") ? QStringLiteral("#1f4e9e") : kind == QLatin1String("tosafot") ? QStringLiteral("#1d7a46")
+           : kind == QLatin1String("mesoret") || kind == QLatin1String("ein") ? QStringLiteral("#6b4a8a") : QStringLiteral("#222222");
 }
 
 void prepare(QTextDocument* doc, const Sheet& s) {
@@ -373,7 +374,8 @@ void dressBox(QTextFrame* box, const Sheet& s) {
     const Opts o = optsOf(f, kOpts);
     const double u = unit();
     QColor fill = kind == QLatin1String("tip") ? QColor("#eaf2ff") : kind == QLatin1String("warn") ? QColor("#fff1e3") : kind == QLatin1String("calc") ? QColor("#eaf7ef")
-                  : kind == QLatin1String("gemara") ? QColor("#fdf8ee") : kind == QLatin1String("rashi") ? QColor("#f1f6ff") : kind == QLatin1String("tosafot") ? QColor("#eff8f2") : QColor();
+                  : kind == QLatin1String("gemara") ? QColor("#fdf8ee") : kind == QLatin1String("rashi") ? QColor("#f1f6ff") : kind == QLatin1String("tosafot") ? QColor("#eff8f2")
+                  : kind == QLatin1String("mesoret") || kind == QLatin1String("ein") ? QColor("#f7f3fb") : QColor();
     if (has(o, "fill")) fill = QColor(value(o, "fill"));
     if (fill.isValid()) f.setBackground(fill);
     f.setPadding(s.size * 0.7 * u);
@@ -509,7 +511,7 @@ public:
     }
 
 private:
-    static bool isBox(const Block& b) { return b.text == QLatin1String("tip") || b.text == QLatin1String("warn") || b.text == QLatin1String("calc") || b.text == QLatin1String("frame") || b.text == QLatin1String("gemara") || b.text == QLatin1String("rashi") || b.text == QLatin1String("tosafot") || has(b.opts, "fill"); }
+    static bool isBox(const Block& b) { return b.text == QLatin1String("tip") || b.text == QLatin1String("warn") || b.text == QLatin1String("calc") || b.text == QLatin1String("frame") || b.text == QLatin1String("gemara") || b.text == QLatin1String("rashi") || b.text == QLatin1String("tosafot") || b.text == QLatin1String("mesoret") || b.text == QLatin1String("ein") || has(b.opts, "fill"); }
     static Face looked(Face f, const Look& k) {
         if (!k.font.isEmpty() && QFontDatabase::hasFamily(k.font)) f.family = k.font;
         if (k.size > 0) f.size = k.size;
@@ -1070,14 +1072,15 @@ private:
         for (auto it = b.begin(); it != b.end(); ++it) a.insert(it.key(), it.value());
         return a;
     }
-    QString plain(const QTextBlock& b, bool braces) const {  // of a caption or a title: no signs in it
+    QString plain(const QTextBlock& b, bool braces, bool quotes = false) const {  // of a caption or a title: no signs in it
         QString t;
         for (const Run& r : runsOf(b, m_s)) {
             if (r.code.startsWith('$') && braces) t += r.code;
             else if (r.code.startsWith('$')) t += drawing::formulaAsText(QString(r.code).remove('$'));
             else if (r.code.isEmpty()) t += r.text;
         }
-        t.replace(QChar(0x2028), ' ').replace('"', QString::fromUtf8("״")).replace('[', '(').replace(']', ')');
+        t.replace(QChar(0x2028), ' ').replace('[', '(').replace(']', ')');
+        if (!quotes) t.replace('"', QString::fromUtf8("״"));  // (a caption stands between two of them)
         if (!braces) t.replace('{', '(').replace('}', ')');
         return t.simplified();
     }
@@ -1156,7 +1159,7 @@ private:
         out.put(QStringLiteral("::: ") + kind, at);
         const QTextBlock first = f->document()->findBlock(at);
         if (first.isValid() && first.blockFormat().stringProperty(kKind) == QLatin1String("title")) {
-            const QString t = plain(first, false);
+            const QString t = plain(first, false, true);
             if (!t.isEmpty()) out.put(' ' + t, first.position());
         }
         const Opts o = optsOf(ff, kOpts);

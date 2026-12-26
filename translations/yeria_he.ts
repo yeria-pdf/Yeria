@@ -844,6 +844,10 @@ Enter the password to open it:</source>
         <translation>זיהוי טקסט (OCR)</translation>
     </message>
     <message>
+        <source>Page %1 could not be read as a picture.</source>
+        <translation>אי אפשר היה לקרוא את עמוד %1 כתמונה.</translation>
+    </message>
+    <message>
         <source>Cannot load font into the document</source>
         <translation>לא ניתן לטעון את הגופן למסמך</translation>
     </message>
@@ -2701,6 +2705,13 @@ Save the document to keep the result.</source>
     <message>
         <source>OCR</source>
         <translation>זיהוי טקסט</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of the pages were already read by some program. Read them again? The new reading takes the place of the old one.</source>
+        <translation>
+            <numerusform>עמוד אחד כבר נקרא בעבר על ידי תוכנה כלשהי. לקרוא אותו מחדש? הקריאה החדשה תבוא במקום הישנה.</numerusform>
+            <numerusform>%n מהעמודים כבר נקראו בעבר על ידי תוכנה כלשהי. לקרוא אותם מחדש? הקריאה החדשה תבוא במקום הישנה.</numerusform>
+        </translation>
     </message>
     <message>
         <source>The selected pages already contain text.</source>
@@ -8134,10 +8145,6 @@ Open them now? After checking them, save them as usual.</source>
         <translation>דפי גמרא</translation>
     </message>
     <message>
-        <source>Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document &gt; Page of Gemara). A PDF of such a page is copied, searched and converted to Word with each text whole.</source>
-        <translation>כותבים דף כזה, ורש"י ותוספות מסתדרים מסביב לטקסט לבד (כתיבת מסמך &gt; דף גמרא). ומ-PDF של דף גמרא אפשר להעתיק, לחפש ולהמיר לוורד, וכל טקסט יוצא שלם.</translation>
-    </message>
-    <message>
         <source>Hebrew vowel signs</source>
         <translation>ניקוד</translation>
     </message>
@@ -8282,6 +8289,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, formulas and signs. Each document is a tab, beside the home page and the open PDF files.</source>
         <translation>מכתב, דוח, טופס או ספר, מהמילה הראשונה, וכותבים ישר על הדף, כמו במעבד תמלילים. עם טבלאות, הערות שוליים, נוסחאות וסימנים. כל מסמך הוא לשונית, ליד דף הבית וקובצי ה-PDF הפתוחים.</translation>
+    </message>
+    <message>
+        <source>Write one: Rashi and Tosafot are arranged around the text by themselves, with Ein Mishpat and Mesoret HaShas in the margins (Write a document &gt; Page of Gemara). A page of a PDF, also a scanned one in the letters of Rashi, is read with each text whole, and keeps its shape in Word.</source>
+        <translation>כותבים דף כזה, ורש"י ותוספות מסתדרים לבד מסביב לטקסט, עם עין משפט ומסורת הש"ס בשוליים (כתיבת מסמך &gt; דף גמרא). דף גמרא מ-PDF, גם סרוק וגם באותיות רש"י, נקרא כך שכל טקסט נשאר שלם, ובוורד הוא שומר על צורתו.</translation>
     </message>
     <message>
         <source>Changing a word leaves the drawings, tables and formulas beside it exactly as they were. Typing in forms is kept, and Hebrew words with brackets, numbers and quotes are found.</source>
@@ -8510,6 +8521,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>One column from here</source>
         <translation>טור אחד מכאן</translation>
+    </message>
+    <message>
+        <source>Page of Gemara</source>
+        <translation>דף גמרא</translation>
+    </message>
+    <message>
+        <source>Gemara, with Rashi and Tosafot around it</source>
+        <translation>גמרא, עם רש"י ותוספות מסביב</translation>
+    </message>
+    <message>
+        <source>Ein Mishpat, in the margin beside Tosafot</source>
+        <translation>עין משפט, בשוליים ליד תוספות</translation>
+    </message>
+    <message>
+        <source>Mesoret HaShas, in the margin beside Rashi</source>
+        <translation>מסורת הש"ס, בשוליים ליד רש"י</translation>
     </message>
     <message>
         <source>Coloured box</source>
@@ -9452,10 +9479,6 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Sign or formula...</source>
         <translation>סימן או נוסחה...</translation>
-    </message>
-    <message>
-        <source>Page of Gemara (Rashi and Tosafot around it)</source>
-        <translation>דף גמרא (רש"י ותוספות מסביב)</translation>
     </message>
     <message>
         <source>Smaller on the screen</source>

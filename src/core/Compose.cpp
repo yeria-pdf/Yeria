@@ -1281,7 +1281,7 @@ private:
         static const QHash<QString, Kind> kinds{{"tip", {QColor("#eaf2ff"), QColor("#1f4e9e"), true, false}}, {"warn", {QColor("#fff1e3"), QColor("#c2560a"), true, false}},
                                                 {"calc", {QColor("#eaf7ef"), QColor("#1d7a46"), true, false}}, {"frame", {QColor(), QColor("#222222"), false, true}},
                                                 {"center", {QColor(), QColor(), false, false}}, {"small", {QColor(), QColor(), false, false}},
-                                                {"gemara", {}}, {"rashi", {}}, {"tosafot", {}}};
+                                                {"gemara", {}}, {"rashi", {}}, {"tosafot", {}}, {"mesoret", {}}, {"ein", {}}};
         if (!kinds.contains(b.text)) {
             if (!m_said.contains(b.line)) m_r.problems << Problem{b.line, QCoreApplication::translate("Compose", "unknown kind of part: %1").arg(b.text)};
             m_said.insert(b.line);
@@ -1588,8 +1588,11 @@ private:
     // ---------------------------------------------------------------- a text in the middle and two around it
     // A page of the Talmud: ::: gemara, ::: rashi, ::: tosafot. The two commentaries begin side by side over the whole
     // width, four lines; then the Gemara stands between them. Where one of the three ends, the others take its place.
+    // ::: mesoret and ::: ein are narrow columns of notes in the margins: the first beside Rashi, the second beside Tosafot.
     static int textOfDaf(const Block& b) {
-        return b.kind != Block::Group ? -1 : b.text == QLatin1String("gemara") ? 0 : b.text == QLatin1String("rashi") ? 1 : b.text == QLatin1String("tosafot") ? 2 : -1;
+        if (b.kind != Block::Group) return -1;
+        static const QStringList names{QStringLiteral("gemara"), QStringLiteral("rashi"), QStringLiteral("tosafot"), QStringLiteral("mesoret"), QStringLiteral("ein")};
+        return int(names.indexOf(b.text));
     }
     struct Placed {
         int page = 0;
@@ -1618,18 +1621,45 @@ private:
     }
 
     Daf dafOf(const QVector<Block>& groups, double y0, int firstPage, double scale) {
-        const double W = m_area.width(), between = mm(3.6);
+        const double between = mm(3.6);
+        // the notes in the margins stand outside, where the page has room for them; what is missing they take from the width of the others
+        auto has = [&](int k) { return std::any_of(groups.begin(), groups.end(), [k](const Block& g) { return textOfDaf(g) == k; }); };
+        const bool notes3 = has(3), notes4 = has(4);
+        const bool turns = m_set.value(QStringLiteral("sides")) != QLatin1String("fixed");
+        // Rashi is at the side where the book is bound: at the right on the first page of a leaf, at the left on its back
+        auto rightOne = [&](int page) { return !turns || (firstPage + page) % 2 == 0 ? 1 : 2; };
+        const double noteGap = mm(2.8), noteW = std::clamp(m_paper.width() * U * 0.095, mm(13), mm(21)), edge = mm(7);
+        const double takeL = std::max(0.0, noteW + noteGap - std::max(0.0, m_area.left() - edge));
+        const double takeR = std::max(0.0, noteW + noteGap - std::max(0.0, m_paper.width() * U - m_area.right() - edge));
+        auto leftNotes = [&](int page) { return m_rtl == (rightOne(page) == 1) ? 4 : 3; };  // which of the two is at the left
+        // (from page to page they change sides: the others keep one width)
+        double taken = 0;
+        if (notes3 && notes4) taken = takeL + takeR;
+        else if (notes3 || notes4) taken = turns ? std::max(takeL, takeR) : has(leftNotes(0)) ? takeL : takeR;
+        const double W = m_area.width() - taken;
+        auto x0Of = [&](int page) { return has(leftNotes(page)) ? takeL : 0.0; };
         struct Text {
             QVector<const Block*> parts;
             Style st;
             double pitch = 0, area = 0, width = 0;
             QVector<double> ends;  // on each page: where it ends (below 0: it is not there)
             QVector<Placed> placed;
-        } t[3];
+        } t[5];
+        Block titles[5];
         for (const Block& g : groups) {
             Text& x = t[textOfDaf(g)];
-            const bool commentary = textOfDaf(g) > 0;
+            const bool commentary = textOfDaf(g) == 1 || textOfDaf(g) == 2, margin = textOfDaf(g) > 2;
             Style st = m_body;
+            if (margin) {
+                st.size = std::max(5.5, m_body.size * 0.5);
+                if (!g.spans.isEmpty()) {
+                    Block& b = titles[textOfDaf(g)];
+                    b.kind = Block::Heading;
+                    b.line = g.line;
+                    b.spans = g.spans;
+                    x.parts << &b;
+                }
+            }
             if (commentary) {
                 st.size = m_body.size * 0.72;
                 if (const QString f = rashiFont(); !f.isEmpty()) st.family = f;
@@ -1657,6 +1687,13 @@ private:
                 mark.text = b.text + ' ';
                 s.prepend(mark);
             }
+            // (a heading among the notes in the margins)
+            if (k > 2 && b.kind == Block::Heading)
+                for (Span& x : s) {
+                    x.look.bold = true;
+                    if (x.look.font.isEmpty()) x.look.font = m_body.family;
+                    if (x.look.size <= 0) x.look.size = t[k].st.size * 1.2;
+                }
             // the words that a commentary explains are in square letters
             if (k > 0)
                 for (Span& x : s)
@@ -1679,7 +1716,8 @@ private:
             m_notes = notes;
             all += t[k].area;
         }
-        if (all <= 0) return {};
+        if (all <= 0 && t[3].parts.isEmpty() && t[4].parts.isEmpty()) return {};
+        all = std::max(all, 1.0);
         const double inner = W - between * 2;
         for (int k : {1, 2}) t[k].width = t[k].parts.isEmpty() ? 0 : std::clamp(t[k].area / all, 0.235, 0.36) * inner;
 
@@ -1691,12 +1729,10 @@ private:
             const double most = std::max(endOf(1, page), endOf(2, page));
             return most <= 0 ? 0.0 : std::min(most, 4 * std::max(t[1].pitch, t[2].pitch));
         };
-        const bool turns = m_set.value(QStringLiteral("sides")) != QLatin1String("fixed");
-        // Rashi is at the side where the book is bound: at the right on the first page of a leaf, at the left on its back
-        auto rightOne = [&](int page) { return !turns || (firstPage + page) % 2 == 0 ? 1 : 2; };
         // where a line of text k can stand
         auto place = [&](int k, int page, double y) {
             const double h = t[k].pitch;
+            if (k > 2) return qMakePair(k == leftNotes(page) ? x0Of(page) - noteGap - noteW : x0Of(page) + W + noteGap, noteW);
             const int right = m_rtl ? rightOne(page) : 3 - rightOne(page), left = 3 - right;
             if (k == 0) {
                 const double x0 = endOf(left, page) > y - apart ? t[left].width + between : 0, x1 = endOf(right, page) > y - apart ? W - t[right].width - between : W;
@@ -1721,13 +1757,18 @@ private:
                     continue;
                 }
                 QVector<Placed> here;
-                const Pieces p = lines(spansOf(k, *b), x.st, W, b->line, false, [&](int) {
+                const bool title = k > 2 && b->kind == Block::Heading;
+                Style own = x.st;
+                if (title) own.align = 'c', own.justify = false;
+                if (title && y > 0) y += x.pitch * 0.8;
+                const Pieces p = lines(spansOf(k, *b), own, W, b->line, false, [&](int) {
                     if (k == 0 && y < 0) y = band(page) > 0 ? band(page) + apart : 0;
                     if (y + x.pitch > heightOf(page) + 0.5 && page < 400) {
                         ++page;
                         y = k == 0 && band(page) > 0 ? band(page) + apart : 0;
                     }
-                    const auto [px, pw] = place(k, page, y);
+                    auto [px, pw] = place(k, page, y);
+                    if (k < 3) px += x0Of(page);
                     Placed q;
                     q.page = page, q.x = px, q.w = pw, q.y = y;
                     here << q;
@@ -1743,7 +1784,7 @@ private:
                     here[i].piece.tagId = m_tagId;
                     x.placed << here[i];
                 }
-                y += x.st.after * U;
+                y += x.st.after * U + (title ? x.pitch * 0.35 : 0);
             }
             m_notes = notes;
             return ends;
@@ -1775,6 +1816,7 @@ private:
             }
             if (still) break;
         }
+        for (int k : {3, 4}) t[k].ends = run(k);
         Daf out;
         for (Text& x : t) {
             out.pages = std::max(out.pages, int(x.ends.size()));
@@ -2365,8 +2407,9 @@ QString takeOut(const PdfDocument& doc, const QString& dir) {
 
 QString rashiFont() {
     static const QString font = [] {
-        for (const char* f : {"Regular", "Bold"}) QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/NotoRashiHebrew-%1.ttf").arg(QLatin1String(f)));
-        for (const char* f : {"Noto Rashi Hebrew", "Guttman Rashi"})
+        for (const char* f : {"Regular", "Bold"}) QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/YeriaRashi-%1.ttf").arg(QLatin1String(f)));
+        QFont::insertSubstitution(QStringLiteral("Noto Rashi Hebrew"), QStringLiteral("Yeria Rashi"));  // (what it was called before)
+        for (const char* f : {"Yeria Rashi", "Guttman Rashi"})
             if (QFontDatabase::hasFamily(QLatin1String(f))) return QString(QLatin1String(f));
         return QString();
     }();

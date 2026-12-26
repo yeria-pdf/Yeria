@@ -26,6 +26,7 @@
 //   ::: tip | warn | calc | frame | center | small  title      ...      :::
 //   ::: gemara ... :::   ::: rashi ... :::   ::: tosafot ... :::    a page of the Talmud: the first in the middle, the others
 //               around it; {size=.. font=".." leading=..} after the name. In the header {daf} is the leaf ("ב."), from the setting "daf: ב"
+//   ::: mesoret title ... :::   ::: ein title ... :::    beside them, narrow columns in the margins (מסורת הש"ס, עין משפט); the title is printed
 //   in a line: **bold** *italic* __underlined__ $V_{REF} = 2.5 V$ ^[a footnote] [words](#heading or https://..)
 //   {size=16 color=#a00 font="Guttman Rashi" b}words{/}     \  at the end of a line: a new line
 //   {field name=".." w=40mm|*}  {check name=".."}  {digits name=".." n=9}  {line w=40mm|*}  {cell name=".."} (the whole cell)

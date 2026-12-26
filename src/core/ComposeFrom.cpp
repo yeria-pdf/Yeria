@@ -203,12 +203,41 @@ QString fromPages(PdfDocument& doc, const QString& dir) {
         if (talmud) {
             const QVector<int> three{1, others[0], others[1]};
             QString text[3], head, rest;
+            QVector<const Block*> sides;
             double size[3] = {0, 0, 0}, top = 1e9;
             for (const Block& b : page.blocks)
                 if (three.contains(b.stream)) top = std::min(top, b.rect.top());
+            // the notes in the margins: at the right those that stand beside Rashi, at the left those beside Tosafot
+            struct Margin {
+                QString title, text;
+                double size = 0;
+            } margin[2];
+            double mainLeft = 1e9, mainRight = -1e9;
+            for (int k : three) mainLeft = std::min(mainLeft, where[k].left()), mainRight = std::max(mainRight, where[k].right());
+            for (const Block& b : page.blocks) {  // (from the top)
+                if (b.kind == Block::Kind::Image || b.kind == Block::Kind::Table || b.text.trimmed().isEmpty() || three.contains(b.stream)) continue;
+                const double x = b.rect.center().x();
+                if (x < mainRight && x > mainLeft) continue;
+                sides << &b;
+            }
+            std::stable_sort(sides.begin(), sides.end(), [](const Block* a, const Block* b) { return a->rect.top() < b->rect.top(); });
+            for (const Block* b : std::as_const(sides)) {
+                Margin& m = margin[b->rect.center().x() > mainRight ? 0 : 1];
+                const QString plainWords = plain(b->text.simplified());
+                if (b->stream == 0 && b->lines == 1 && m.text.isEmpty() && b->rect.top() < top + b->size * 2) m.title += (m.title.isEmpty() ? QString() : QStringLiteral(" ")) + plainWords;
+                else if (b->stream == 0 && b->lines == 1 && b->centered && plainWords.size() > 3) m.text += QStringLiteral("\n\n### ") + plainWords;
+                else {
+                    QString words = marked(*b, false);
+                    if (b->kind == Block::Kind::ListItem) words.prepend(b->marker + ' ');
+                    if (looksLikeSign(words)) words.prepend(QStringLiteral("{/}"));
+                    m.text += QStringLiteral("\n\n") + words;
+                    if (m.size == 0) m.size = b->size;
+                }
+            }
             for (int p = 0; p < pages.size(); ++p)
                 for (const Block& b : std::as_const(pages[p].blocks)) {
                     if (b.kind == Block::Kind::Image || b.kind == Block::Kind::Table || b.text.trimmed().isEmpty()) continue;
+                    if (p == 0 && sides.contains(&b)) continue;
                     const int k = int(three.indexOf(b.stream));
                     QString words = marked(b, false);
                     if (b.kind == Block::Kind::ListItem) words.prepend(b.marker + ' ');
@@ -241,7 +270,13 @@ QString fromPages(PdfDocument& doc, const QString& dir) {
             const QString letter = rashiFont().isEmpty() ? QString() : QStringLiteral("font=\"%1\" ").arg(rashiFont());
             parts.body = QStringLiteral("::: gemara גמרא {size=%1}\n%2\n:::\n\n::: rashi רש\"י {%3size=%4}\n%5\n:::\n\n::: tosafot תוספות {%3size=%6}\n%7\n:::\n")
                              .arg(number(size[0]), text[0], letter, number(size[1]), text[1], number(size[2]), text[2]);
-            // the notes in the margins, after it
+            for (int m = 0; m < 2; ++m) {
+                if (margin[m].text.trimmed().isEmpty() && margin[m].title.isEmpty()) continue;
+                parts.body += QStringLiteral("\n::: ") + (m == 0 ? QStringLiteral("mesoret ") : QStringLiteral("ein ")) + margin[m].title;
+                if (margin[m].size > 0) parts.body += QStringLiteral(" {size=") + number(margin[m].size) + '}';
+                parts.body += '\n' + margin[m].text.trimmed() + QStringLiteral("\n:::\n");
+            }
+            // what has no place on such a page, after it
             if (!rest.trimmed().isEmpty()) parts.body += QStringLiteral("\n---page---\n\n::: small\n") + rest.trimmed() + QStringLiteral("\n:::\n");
             return join(parts);
         }

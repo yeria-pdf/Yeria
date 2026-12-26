@@ -1,5 +1,6 @@
 #include "core/Convert.h"
 
+#include "core/Compose.h"
 #include "core/Layout.h"
 #include "core/PdfDocument.h"
 
@@ -19,6 +20,8 @@
 #include <QSettings>
 #include <QStringConverter>
 #include <QTemporaryDir>
+#include <QTextLayout>
+#include <QTextOption>
 #include <QXmlStreamReader>
 
 #include <QtCore/private/qzipreader_p.h>
@@ -90,10 +93,13 @@ QVector<QPair<QString, bool>> directionRuns(const QString& text, bool paraRtl) {
     return runs;
 }
 
-QString runXml(const QString& text, bool rtl, bool bold, bool italic, double size, char look = 0) {
+// `font`, `width` (percent): of a text with a font of its own
+QString runXml(const QString& text, bool rtl, bool bold, bool italic, double size, char look = 0, const QString& font = {}, int width = 100) {
     QString rpr;
+    if (!font.isEmpty()) rpr += QStringLiteral("<w:rFonts w:ascii=\"%1\" w:hAnsi=\"%1\" w:cs=\"%1\"/>").arg(xml(font));
     if (bold) rpr += QStringLiteral("<w:b/><w:bCs/>");
     if (italic) rpr += QStringLiteral("<w:i/><w:iCs/>");
+    if (width != 100) rpr += QStringLiteral("<w:w w:val=\"%1\"/>").arg(width);
     if (size > 0) {
         const int hp = std::max(2, int(std::lround(size * 2)));
         rpr += QStringLiteral("<w:sz w:val=\"%1\"/><w:szCs w:val=\"%1\"/>").arg(hp);
@@ -105,8 +111,16 @@ QString runXml(const QString& text, bool rtl, bool bold, bool italic, double siz
     return QStringLiteral("<w:r><w:rPr>%1</w:rPr><w:t xml:space=\"preserve\">%2</w:t></w:r>").arg(rpr, xml(text));
 }
 
+// The font of Rashi's letters has nothing but letters: the other signs are of the font of the text in the middle. (A run with a sign
+// that its font does not have is shown whole in some other font.)
+QString squareFont() {
+    static const QString font = QFontDatabase::hasFamily(QStringLiteral("David")) ? QStringLiteral("David") : QStringLiteral("Times New Roman");
+    return font;
+}
+bool ofRashi(QChar c) { return c.isSpace() || (c.unicode() >= 0x5B0 && c.unicode() <= 0x5EA); }
+
 // A text with its bold, underlined and lowered letters
-QString textXml(const QString& text, const QByteArray& look, bool rtl, bool bold, bool italic, double size) {
+QString textXml(const QString& text, const QByteArray& look, bool rtl, bool bold, bool italic, double size, const QString& font = {}, int width = 100) {
     QString out;
     int at = 0;
     const bool known = look.size() == text.size() && !look.isEmpty();
@@ -114,13 +128,175 @@ QString textXml(const QString& text, const QByteArray& look, bool rtl, bool bold
         const int end = at + int(run.first.size());
         while (at < end) {
             int k = at + 1;
-            while (k < end && (!known || look[k] == look[at])) ++k;
+            const bool rashi = !font.isEmpty() && font == compose::rashiFont();
+            while (k < end && (!known || look[k] == look[at]) && (!rashi || ofRashi(text[k]) == ofRashi(text[at]))) ++k;
             const char l = known ? look[at] : char(bold ? layout::Bold : 0);
-            out += runXml(text.mid(at, k - at), run.second, (l & layout::Bold) != 0, italic, size, l);
+            out += runXml(text.mid(at, k - at), run.second, (l & layout::Bold) != 0, italic, size, l, rashi && !ofRashi(text[at]) ? squareFont() : font, width);
             at = k;
         }
     }
     return out;
+}
+
+// ---- a page of several texts side by side (a page of Gemara): each is a chain of text boxes that stand where its lines stood,
+// and goes on from box to box, as in the program it was written in
+
+// A box of words on the page (points). `chain`, `link`: which text it shows, and which of its boxes it is (the first holds the words)
+QString boxXml(int id, int chain, int link, const QRectF& r, const QString& content) {
+    const auto emu = [](double pt) { return QString::number(qint64(std::llround(pt * 12700))); };
+    const QString words = link == 0 ? QStringLiteral("<wps:txbx id=\"%1\"><w:txbxContent>").arg(chain % 60000 + 1) + content + QStringLiteral("</w:txbxContent></wps:txbx>")
+                                    : QStringLiteral("<wps:linkedTxbx id=\"%1\" seq=\"%2\"/>").arg(chain % 60000 + 1).arg(link);
+    return QStringLiteral("<w:r><mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing>"
+                          "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"%1\" behindDoc=\"0\" locked=\"0\" "
+                          "layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>"
+                          "<wp:positionH relativeFrom=\"page\"><wp:posOffset>").arg(id) + emu(r.x()) +
+           QStringLiteral("</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>") + emu(r.y()) +
+           QStringLiteral("</wp:posOffset></wp:positionV><wp:extent cx=\"") + emu(r.width()) + QStringLiteral("\" cy=\"") + emu(r.height()) +
+           QStringLiteral("\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"%1\" name=\"Text %1\"/><wp:cNvGraphicFramePr/>"
+                          "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr txBox=\"1\"/>"
+                          "<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"").arg(id) + emu(r.width()) + QStringLiteral("\" cy=\"") + emu(r.height()) +
+           QStringLiteral("\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>") + words +
+           QStringLiteral("<wps:bodyPr wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\" anchorCtr=\"0\"><a:noAutofit/></wps:bodyPr>"
+                          "</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>");
+}
+
+// How many lines the words take, one after the other in columns of these widths (the last one goes on)
+int linesOf(const QVector<const layout::Block*>& blocks, const QString& family, double size, const QVector<double>& widths, double each) {
+    int n = 0;
+    for (const layout::Block* b : blocks) {
+        QFont f(family);
+        f.setPixelSize(int(std::lround(size * 20)));  // (large, so that nothing is rounded)
+        f.setHintingPreference(QFont::PreferNoHinting);
+        f.setBold(b->bold && b->look.isEmpty());
+        QTextLayout t(b->marker.isEmpty() ? b->text : b->marker + ' ' + b->text, f);
+        QTextOption o;
+        o.setTextDirection(b->rtl ? Qt::RightToLeft : Qt::LeftToRight);
+        t.setTextOption(o);
+        if (b->look.size() == b->text.size()) {
+            const int from = int(t.text().size() - b->text.size());
+            QList<QTextLayout::FormatRange> bold;
+            for (int i = 0; i < b->look.size(); ++i) {
+                if (!(b->look[i] & layout::Bold)) continue;
+                if (!bold.isEmpty() && bold.last().start + bold.last().length == from + i) {
+                    ++bold.last().length;
+                    continue;
+                }
+                QTextLayout::FormatRange r;
+                r.start = from + i;
+                r.length = 1;
+                r.format.setFontWeight(QFont::Bold);
+                bold << r;
+            }
+            t.setFormats(bold);
+        }
+        t.beginLayout();
+        for (;;) {
+            QTextLine l = t.createLine();
+            if (!l.isValid()) break;
+            l.setLineWidth(widths[std::min(n, int(widths.size()) - 1)] * each * 20);
+            ++n;
+        }
+        t.endLayout();
+    }
+    return n;
+}
+
+// The letters of one of the texts: the largest that end where they ended, `size` in half points and `width` in percent
+struct Fit {
+    double size = 0;
+    int width = 100;
+};
+Fit fitText(const QVector<const layout::Block*>& blocks, const QString& family, const layout::SideShape& s) {
+    QVector<double> widths;
+    for (const auto& p : s.parts)
+        for (int i = 0; i < p.lines; ++i) widths << p.right - p.left;
+    if (widths.isEmpty()) return {s.size, 100};
+    const int have = int(widths.size());
+    auto fits = [&](double size, int percent) { return linesOf(blocks, family, size, widths, 0.985 * 100 / percent) <= have; };
+    Fit best{std::max(3.0, std::floor(s.size * 2) / 2), 80};
+    int away = 1000;
+    for (double size = std::floor(std::min(s.leading * 0.98, s.size * 1.3) * 2) / 2; size >= std::max(3.0, s.size * 0.6); size -= 0.5) {
+        if (!fits(size, 88)) continue;
+        int low = 88, high = 106;
+        while (low < high) {
+            const int m = (low + high + 1) / 2;
+            if (fits(size, m)) low = m;
+            else high = m - 1;
+        }
+        if (std::abs(low - 100) < away) best = {size, low}, away = std::abs(low - 100);
+        if (low >= 100) break;
+    }
+    return best;
+}
+
+// The page. `begin`: what its first paragraph begins with; `id`: numbers of the boxes, `rashi`: such letters are written in it
+QString textsPageXml(const layout::Page& page, const QString& begin, int& id, bool* rashi, const std::function<QString(const layout::Block&, const QRectF&)>& other) {
+    QString boxes, behind;
+    const QString square = squareFont();
+    auto paragraph = [](const layout::Block& b, const QString& font, const Fit& fit, double leading, const char* side) {
+        QString ppr;
+        if (b.rtl) ppr += QStringLiteral("<w:bidi/>");
+        ppr += QStringLiteral("<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"%1\" w:lineRule=\"exact\"/><w:jc w:val=\"%2\"/>").arg(int(std::lround(leading * 20))).arg(QLatin1String(side));
+        const QString head = b.marker.isEmpty() ? QString() : b.marker + ' ';
+        const QByteArray look = b.look.size() == b.text.size() && !b.look.isEmpty() ? QByteArray(int(head.size()), b.look[0]) + b.look : QByteArray();
+        return QStringLiteral("<w:p><w:pPr>%1</w:pPr>").arg(ppr) + textXml(head + b.text, look, b.rtl, b.bold, false, fit.size, font, fit.width) + QStringLiteral("</w:p>");
+    };
+    for (int k = 0; k < page.texts.size(); ++k) {
+        const layout::SideShape& s = page.texts[k];
+        QVector<const layout::Block*> mine;
+        bool hebrew = false;
+        for (const layout::Block& b : page.blocks)
+            if (b.stream == k + 1 && b.kind != layout::Block::Kind::Image && b.kind != layout::Block::Kind::Table) mine << &b, hebrew = hebrew || b.rtl;
+        if (mine.isEmpty() || s.parts.isEmpty()) continue;
+        QString font = square;
+        if (hebrew && s.family.contains(QStringLiteral("rashi"), Qt::CaseInsensitive) && !compose::rashiFont().isEmpty()) font = compose::rashiFont(), *rashi = true;
+        else if (QFontDatabase::hasFamily(s.family) && !s.family.isEmpty()) font = s.family;
+        const Fit fit = fitText(mine, font, s);
+        QString words;
+        for (const layout::Block* b : std::as_const(mine)) words += paragraph(*b, font, fit, s.leading, b->centered && b->lines == 1 ? "center" : "both");
+        const int chain = ++id;
+        for (int p = 0; p < s.parts.size(); ++p) {
+            const auto& part = s.parts[p];
+            const double top = part.first - s.leading * 0.8;
+            // (the last one has room for a line more: Word may break a line in another place)
+            const double height = part.lines * s.leading + s.leading * (p + 1 == s.parts.size() ? 1.4 : 0.35);
+            boxes += boxXml(p == 0 ? chain : ++id, chain, p, QRectF(part.left, top, part.right - part.left, height), words);
+        }
+    }
+    // what is in none of them: the head of the page, notes, pictures, each where it stood
+    for (const layout::Block& b : page.blocks) {
+        if (b.stream > 0) continue;
+        if (b.kind == layout::Block::Kind::Image) {
+            behind += other(b, b.rect);
+            continue;
+        }
+        const double leading = b.leading > 0 ? b.leading : std::max(b.rect.height(), b.size * 1.12);
+        const int chain = ++id;
+        if (b.kind == layout::Block::Kind::Table) {
+            boxes += boxXml(chain, chain, 0, b.rect.adjusted(-6, 0, 6, 8), other(b, b.rect) + QStringLiteral("<w:p/>"));
+            continue;
+        }
+        Fit fit{std::max(3.0, std::floor(b.size * 2) / 2), 100};
+        if (b.lines == 1) {  // as wide as it was
+            QFont f(square);
+            f.setPixelSize(100);
+            f.setBold(b.bold);
+            const double width = QFontMetricsF(f).horizontalAdvance(b.marker.isEmpty() ? b.text : b.marker + ' ' + b.text) * fit.size / 100;
+            if (width > 1) fit.width = std::clamp(int(std::floor(b.rect.width() / width * 100)), 60, 110);
+        }
+        const double more = b.lines == 1 ? b.rect.width() * 0.2 + 6 : b.rect.width() * 0.03 + 1;
+        const QRectF r(b.rect.left() - (b.lines == 1 || b.centered ? more / 2 : b.rtl ? more : 0), b.lines == 1 ? b.rect.bottom() - leading * 1.05 : b.rect.top(), b.rect.width() + more, b.lines * leading + leading * 0.4);
+        boxes += boxXml(chain, chain, 0, r, paragraph(b, square, fit, leading, b.lines == 1 || b.centered ? "center" : "start"));
+    }
+    return QStringLiteral("<w:p><w:pPr>%1<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/></w:pPr>").arg(begin) + boxes + QStringLiteral("</w:p>") + behind;
+}
+
+// A font that goes with the file: its first letters are mixed with the key, as the format asks
+QByteArray mixedFont(QByteArray font, const QByteArray& key) {
+    QByteArray k = QByteArray::fromHex(QByteArray(key).replace('-', ""));
+    std::reverse(k.begin(), k.end());
+    for (int i = 0; i < 32 && i < font.size(); ++i) font[i] = char(font[i] ^ k[i % 16]);
+    return font;
 }
 
 // A picture behind the text, placed on the page where it was (a background of a designed page);
@@ -408,10 +584,38 @@ Repeated takeRepeated(QVector<layout::Page>& pages, const QList<int>& numbers) {
 
 }  // namespace
 
+// The whole page smaller, with all that is on it
+static void resize(layout::Page& p, double k) {
+    auto rect = [k](QRectF& r) { r = QRectF(r.topLeft() * k, r.size() * k); };
+    p.size *= k;
+    if (p.gutter > 0) p.gutter *= k;
+    for (layout::Block& b : p.blocks) {
+        rect(b.rect);
+        rect(b.column);
+        b.size *= k;
+        b.leading *= k;
+        for (double& w : b.colWidths) w *= k;
+        for (layout::TableCell& c : b.cells) rect(c.rect);
+    }
+    for (layout::SideShape& t : p.texts) {
+        t.size *= k;
+        t.leading *= k;
+        for (auto& a : t.parts) a.left *= k, a.right *= k, a.first *= k, a.last *= k;
+    }
+}
+
 bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const QList<int>& pages) {
     layout::Options opt;
     opt.drawings = true;
     QVector<layout::Page> laid = layout::analyze(doc, pages, opt);
+    // (some scanners make pages of a metre, and Word has none larger than 56 cm: the pages become ordinary ones)
+    for (const layout::Page& p : std::as_const(laid))
+        if (std::max(p.size.width(), p.size.height()) > 1580) {
+            double longest = 0;
+            for (const layout::Page& q : std::as_const(laid)) longest = std::max({longest, q.size.width(), q.size.height()});
+            for (layout::Page& q : laid) resize(q, 842 / longest);
+            break;
+        }
     const double body = layout::bodySize(laid) > 0 ? layout::bodySize(laid) : 11;
     QSizeF pageSize = laid.isEmpty() ? QSizeF(595, 842) : laid.first().size;
     if (pageSize.isEmpty()) pageSize = QSizeF(595, 842);
@@ -547,8 +751,20 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
 
     QString bodyXml;
     bool lastTable = false;  // Word needs a paragraph between two tables and at the end
+    int boxId = 100000;
+    bool rashi = false, boxes = false;
     for (int pi = 0; pi < laid.size(); ++pi) {
         bool newPage = pi > 0;  // the first paragraph of a page begins it
+        if (laid[pi].streams > 1 && !laid[pi].texts.isEmpty()) {
+            boxes = true;
+            bodyXml += textsPageXml(laid[pi], newPage ? QStringLiteral("<w:pageBreakBefore/>") : QString(), boxId, &rashi, [&](const layout::Block& b, const QRectF& r) {
+                if (b.kind == layout::Block::Kind::Table) return tableXml(b, r.width(), 0, body, picture);
+                const QString rel = addMedia(b.image);
+                return backgroundXml(imageId, rel, r);
+            });
+            lastTable = false;
+            continue;
+        }
         // in a page of two columns, a block stands in from the edge of its own column
         double secondLeft = 1e9, firstRight = -1e9;
         const double gutter = laid[pi].gutter;
@@ -804,7 +1020,9 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
         "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
         "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
         "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
-        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"");
+        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" "
+        "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
+        "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"");
     const QString document = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document %1><w:body>%2%3</w:body></w:document>")
                                  .arg(ns, bodyXml, sect);
 
@@ -884,6 +1102,9 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
                      .arg(QLatin1String(media[i].kind));
         return r;
     };
+    if (boxes)
+        docRels += QStringLiteral("<Relationship Id=\"rIdSettings\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"settings.xml\"/>"
+                                  "<Relationship Id=\"rIdFonts\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable\" Target=\"fontTable.xml\"/>");
     docRels += imageRels(0, bodyImages) + QStringLiteral("</Relationships>");
     auto partRels = [&](int from, int to) {
         return QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">") +
@@ -904,6 +1125,10 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
         if (!(part[0] == 'h' ? headerXml : footerXml).isEmpty())
             contentTypes.replace(QStringLiteral("</Types>"), QStringLiteral("<Override PartName=\"/word/%11.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.%1+xml\"/></Types>")
                                                                  .replace(QStringLiteral("%1"), QLatin1String(part)));
+    if (boxes)
+        contentTypes.replace(QStringLiteral("</Types>"), QStringLiteral("<Default Extension=\"odttf\" ContentType=\"application/vnd.openxmlformats-officedocument.obfuscatedFont\"/>"
+                                                                        "<Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/>"
+                                                                        "<Override PartName=\"/word/fontTable.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml\"/></Types>"));
     const QString rootRels = QStringLiteral(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
         "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
@@ -933,6 +1158,27 @@ bool pdfToDocx(PdfDocument& doc, const QString& outPath, QString* error, const Q
     if (!footerXml.isEmpty()) {
         files.push_back({QStringLiteral("word/footer1.xml"), footerXml.toUtf8()});
         files.push_back({QStringLiteral("word/_rels/footer1.xml.rels"), partRels(headerImages, int(media.size())).toUtf8()});
+    }
+    if (boxes) {
+        // the letters of Rashi go with the file: hardly any computer has them
+        QString fonts, fontRels;
+        if (rashi && compose::rashiFont() == QStringLiteral("Yeria Rashi")) {
+            const char* keys[] = {"6F1C2A70-5B1E-4C0D-9E53-2D7A41C8B301", "6F1C2A70-5B1E-4C0D-9E53-2D7A41C8B302"};
+            const char* names[] = {"Regular", "Bold"};
+            for (int i = 0; i < 2; ++i) {
+                QFile f(QStringLiteral(":/fonts/YeriaRashi-%1.ttf").arg(QLatin1String(names[i])));
+                if (!f.open(QIODevice::ReadOnly)) continue;
+                files.push_back({QStringLiteral("word/fonts/font%1.odttf").arg(i + 1), mixedFont(f.readAll(), keys[i])});
+                fonts += QStringLiteral("<w:embed%1 r:id=\"rId%2\" w:fontKey=\"{%3}\"/>").arg(QLatin1String(names[i])).arg(i + 1).arg(QLatin1String(keys[i]));
+                fontRels += QStringLiteral("<Relationship Id=\"rId%1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/font\" Target=\"fonts/font%1.odttf\"/>").arg(i + 1);
+            }
+            fonts = QStringLiteral("<w:font w:name=\"Yeria Rashi\"><w:altName w:val=\"Guttman Rashi\"/><w:charset w:val=\"B1\"/><w:family w:val=\"auto\"/><w:pitch w:val=\"variable\"/>") + fonts + QStringLiteral("</w:font>");
+        }
+        const QString head = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
+        files.push_back({QStringLiteral("word/fontTable.xml"), (head + QStringLiteral("<w:fonts xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">") + fonts + QStringLiteral("</w:fonts>")).toUtf8()});
+        files.push_back({QStringLiteral("word/_rels/fontTable.xml.rels"), (head + QStringLiteral("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">") + fontRels + QStringLiteral("</Relationships>")).toUtf8()});
+        files.push_back({QStringLiteral("word/settings.xml"), (head + QStringLiteral("<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">") + (fonts.isEmpty() ? QString() : QStringLiteral("<w:embedTrueTypeFonts/>")) +
+                                                               QStringLiteral("<w:compat><w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>")).toUtf8()});
     }
     for (int i = 0; i < media.size(); ++i) files.push_back({QStringLiteral("word/media/image%1.%2").arg(i + 1).arg(QLatin1String(media[i].kind)), media[i].second});
     return writePackage(outPath, files, error);

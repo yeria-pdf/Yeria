@@ -1284,6 +1284,45 @@ void WritingPage::insertPart(const QString& markup) {
     ensureCursorVisible();
 }
 
+void WritingPage::marginNotes(const QString& kind, const QString& title) {
+    static const QStringList ofPage{QStringLiteral("gemara"), QStringLiteral("rashi"), QStringLiteral("tosafot"), QStringLiteral("mesoret"), QStringLiteral("ein")};
+    auto kindOf = [](const QTextFrame* f) { return f->frameFormat().stringProperty(cp::kBox); };
+    // the boxes of the page that the cursor is in, or of the one before it
+    auto page = [&] {
+        QVector<QTextFrame*> out;
+        const int at = textCursor().position();
+        for (QTextFrame* f : document()->rootFrame()->childFrames()) {
+            if (!ofPage.contains(kindOf(f))) continue;
+            const bool again = std::any_of(out.begin(), out.end(), [&](const QTextFrame* o) { return kindOf(o) == kindOf(f); });
+            if (again && f->firstPosition() > at) break;
+            if (again) out.clear();
+            out << f;
+        }
+        return out;
+    };
+    auto enter = [&] {
+        for (QTextFrame* f : page()) {
+            if (kindOf(f) != kind) continue;
+            // (under its title)
+            QTextBlock b = f->firstCursorPosition().block();
+            if (b.blockFormat().stringProperty(cp::kKind) == QLatin1String("title") && b.next().isValid() && b.next().position() <= f->lastPosition()) b = b.next();
+            setTextCursor(QTextCursor(b));
+            setFocus();
+            ensureCursorVisible();
+            return true;
+        }
+        return false;
+    };
+    if (enter()) return;
+    if (const auto boxes = page(); !boxes.isEmpty()) {
+        QTextCursor c(document());
+        c.setPosition(boxes.last()->lastPosition() + 1);
+        setTextCursor(c);
+    }
+    insertPart(QStringLiteral("::: %1 %2\n\n:::").arg(kind, title));
+    enter();
+}
+
 void WritingPage::setCode(int position, const QString& code) {
     if (codeAt(position).isEmpty()) return;
     QTextCursor c(document());

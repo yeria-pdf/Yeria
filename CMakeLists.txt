@@ -74,6 +74,7 @@ add_library(yeria_core STATIC
     src/core/Stamper.cpp
     src/core/TextEdit.cpp
     src/core/Layout.cpp
+    src/core/PageTexts.cpp
     src/core/Symbols.cpp
     src/core/FontRights.cpp
     src/core/FormDetect.cpp
@@ -95,7 +96,7 @@ add_library(yeria_core STATIC
     src/core/Translate.cpp
 )
 target_include_directories(yeria_core PUBLIC src)
-qt_add_resources(yeria_core "niqqud" PREFIX "/" BASE resources FILES resources/niqqud.dat resources/niqqud-near.dat resources/fonts/NotoRashiHebrew-Regular.ttf resources/fonts/NotoRashiHebrew-Bold.ttf)  # (words with vowel signs: tools/niqqud)
+qt_add_resources(yeria_core "niqqud" PREFIX "/" BASE resources FILES resources/niqqud.dat resources/niqqud-near.dat resources/fonts/YeriaRashi-Regular.ttf resources/fonts/YeriaRashi-Bold.ttf)  # (words with vowel signs: tools/niqqud)
 target_link_libraries(yeria_core PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent Qt6::Network pdfium qpdf
     Qt6::CorePrivate
     crypt32 ncrypt bcrypt cryptui windowsapp ole32 oleaut32)

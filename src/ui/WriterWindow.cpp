@@ -1112,11 +1112,15 @@ void WriterWindow::createBar() {
     item(insert, "list-numbers", tr("Table of contents"), [this] { m_edit->insertPart(QStringLiteral("[toc]")); });
     item(insert, "columns", tr("Two columns from here"), [this] { m_edit->insertPart(QStringLiteral("[columns 2]")); });
     item(insert, "align-justified", tr("One column from here"), [this] { m_edit->insertPart(QStringLiteral("[columns 1]")); });
-    if (Settings::instance().language() == QLatin1String("he"))
-        item(insert, "file-text", tr("Page of Gemara (Rashi and Tosafot around it)"), [this] {
+    if (Settings::instance().language() == QLatin1String("he")) {
+        QMenu* gemara = insert->addMenu(Icons::get("file-text"), tr("Page of Gemara"));
+        item(gemara, "file-text", tr("Gemara, with Rashi and Tosafot around it"), [this] {
             const QString font = compose::rashiFont().isEmpty() ? QString() : QStringLiteral("font=\"%1\" ").arg(compose::rashiFont());
             m_edit->insertPart(QStringLiteral("::: gemara גמרא {size=14}\n\n:::\n\n::: rashi רש\"י {%1size=10}\n\n:::\n\n::: tosafot תוספות {%1size=10}\n\n:::").arg(font));
         });
+        item(gemara, "note", tr("Ein Mishpat, in the margin beside Tosafot"), [this] { m_edit->marginNotes(QStringLiteral("ein"), QString::fromUtf8("עין משפט נר מצוה")); });
+        item(gemara, "note", tr("Mesoret HaShas, in the margin beside Rashi"), [this] { m_edit->marginNotes(QStringLiteral("mesoret"), QString::fromUtf8("מסורת הש\"ס")); });
+    }
     insert->addSeparator();
     QMenu* boxes = insert->addMenu(Icons::get("square"), tr("Coloured box"));
     for (const auto& [kind, name] : {std::pair<QString, QString>{"tip", tr("Blue: good to know")}, {"warn", tr("Orange: a warning")}, {"calc", tr("Green: an example")}, {"frame", tr("A frame")}})

@@ -19,6 +19,7 @@ FILES = [
     (r"pdfium\.dll", "pdfium"),
     (r"qpdf30\.dll", "qpdf"),
     (r"(concrt|msvcp|vcruntime)140\w*\.dll", "microsoft"),
+    (r"tessdata/heb_rashi\.traineddata", "tessdata-heb-rashi"),
     (r"tessdata/\w+\.traineddata", "tessdata"),
     (r"LICENSE|README\.md|licenses/.*", None),
 ]

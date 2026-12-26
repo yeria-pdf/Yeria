@@ -40,8 +40,8 @@ static QList<Version> releases() {
              {"copy", WhatsNewDialog::tr("Templates of your own"),
               WhatsNewDialog::tr("The letter paper of your office, from Word or a PDF, with its logo: Write a document > Add a template. Or press \"Save as a template\" while writing.")},
              {"columns", WhatsNewDialog::tr("Pages of Gemara"),
-              WhatsNewDialog::tr("Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document > Page of Gemara). A PDF of such a page is copied, searched and converted "
-                                 "to Word with each text whole.")},
+              WhatsNewDialog::tr("Write one: Rashi and Tosafot are arranged around the text by themselves, with Ein Mishpat and Mesoret HaShas in the margins (Write a document > Page of Gemara). "
+                                 "A page of a PDF, also a scanned one in the letters of Rashi, is read with each text whole, and keeps its shape in Word.")},
              {"wand", WhatsNewDialog::tr("Hebrew vowel signs"),
               WhatsNewDialog::tr("While writing a document or editing a PDF, a row of signs for the letter at the cursor, and signs for all the words at once, from a dictionary that is on your computer. "
                                  "Where a word has several readings, the right button gives them.")},

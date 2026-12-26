@@ -65,6 +65,8 @@ public:
     bool findWords(const QString& s);  // after the cursor; with vowel signs or without them
     void insertThing(const QString& code);   // in the line
     void insertPart(const QString& markup);  // by itself: a picture, a box, a new page ...
+    // The box of notes in the margins of a page of Gemara ("ein", "mesoret"): the one that is there, or a new one after its other boxes
+    void marginNotes(const QString& kind, const QString& title);
     void setCode(int position, const QString& code);
     void nameUnder(int position);  // a line for words under a picture
     QString codeAt(int position) const;

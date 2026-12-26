@@ -25,6 +25,7 @@
 #include "core/Convert.h"
 #include "core/FormDetect.h"
 #include "core/Layout.h"
+#include "core/PageTexts.h"
 #include "core/PageEdit.h"
 #include "core/PdfDocument.h"
 #include "core/Pdfium.h"
@@ -33,6 +34,7 @@
 
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -640,6 +642,28 @@ static int makeTemplates(const QString& folder, const QString& outDir) {
     return 0;
 }
 
+// the texts that are found in the picture of each page, each in its colour
+static int showTexts(const QString& file, const QString& out) {
+    PdfDocument::OpenStatus st;
+    const auto doc = PdfDocument::open(file, {}, &st);
+    if (!doc) return 1;
+    for (int p = 0; p < doc->pageCount(); ++p) {
+        const QSizeF s = doc->pageSize(p);
+        QImage img = doc->render(p, 2600 / std::max(s.width(), s.height()), false).convertToFormat(QImage::Format_RGB32);
+        QElapsedTimer t;
+        t.start();
+        const auto texts = layout::sideTexts(img, true);
+        printf("page %d: %d texts, %d ms\n", p + 1, int(texts.size()), int(t.elapsed()));
+        QPainter pt(&img);
+        const QColor c[] = {QColor(255, 0, 0, 70), QColor(0, 0, 255, 70), QColor(0, 160, 0, 70), QColor(255, 140, 0, 90), QColor(160, 0, 200, 80), QColor(0, 180, 200, 90)};
+        for (int k = 0; k < texts.size(); ++k)
+            for (const QRectF& r : texts[k].boxes) pt.fillRect(r, c[k % 6]);
+        pt.end();
+        img.save(out + QStringLiteral("%1.png").arg(p + 1));
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -648,6 +672,7 @@ int main(int argc, char** argv) {
     initPdfium();
     const QStringList a = app.arguments();
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("content")) return checkContent(QString::fromLocal8Bit(argv[2]), argc > 3);
+    if (argc >= 4 && QString::fromLocal8Bit(argv[1]) == QLatin1String("texts")) return showTexts(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     if (argc >= 4 && QString::fromLocal8Bit(argv[1]) == QLatin1String("templates")) return makeTemplates(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("paragraphs")) return checkParagraphs(QString::fromLocal8Bit(argv[2]));
     if (a.size() >= 4 && a[1] == QLatin1String("labels")) return findLabels(a[2], a[3]);

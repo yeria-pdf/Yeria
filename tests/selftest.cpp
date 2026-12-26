@@ -2409,6 +2409,81 @@ lang: he
             if (text.split(' ', Qt::SkipEmptyParts).size() < want) fine = false;
         }
         check(fine, "whatever their lengths are: nothing is lost, and nothing is written over anything");
+
+        // ---- notes in the margins; the page in Word; and the page as a scan
+        const auto all = compose::templates(QStringLiteral("he"));
+        const auto full = std::find_if(all.begin(), all.end(), [](const compose::Template& x) { return x.id == QLatin1String("daf-full"); });
+        check(full != all.end(), "a template of a page with notes in the margins");
+        if (full != all.end()) {
+            const auto m = compose::write(full->source, {});
+            const auto e = PdfDocument::fromData(m.pdf, {}, &st);
+            check(e && m.pages == 1 && m.problems.isEmpty(), QStringLiteral("it is written (%1 pages, %2 problems)").arg(m.pages).arg(m.problems.size()));
+            auto lettersOf = [](const QString& s) {
+                QString o;
+                for (QChar c : s)
+                    if (c >= QChar(0x05D0) && c <= QChar(0x05EA)) o += c;
+                return o;
+            };
+            // Rashi stands at the right, and beside him the first of the two
+            const auto ls = e ? layout::pageLines(*e, 0) : QVector<layout::Line>();
+            double ein = -1, mesoret = -1, gemara = -1;
+            bool over = false;
+            for (int i = 0; i < ls.size(); ++i) {
+                if (ls[i].text.contains(QStringLiteral("הלכות קריאת")) || ls[i].text.contains(QStringLiteral("רלה"))) ein = ls[i].rect.center().x();
+                if (ls[i].text.contains(QStringLiteral("הגהות"))) mesoret = ls[i].rect.center().x();
+                if (ls[i].text.contains(QStringLiteral("לוחצים"))) gemara = ls[i].rect.center().x();
+                for (int k = i + 1; k < ls.size(); ++k) {
+                    const QRectF x = ls[i].rect.adjusted(1, 2, -1, -2) & ls[k].rect.adjusted(1, 2, -1, -2);
+                    over = over || (x.width() > 1 && x.height() > 1.5);
+                }
+            }
+            check(ein > 0 && ein < gemara && gemara < mesoret && !over, QStringLiteral("each at its side, and nothing over anything (%1 %2 %3)").arg(ein).arg(gemara).arg(mesoret));
+            if (e) {
+                const QString docx = QDir(pics.path()).filePath(QStringLiteral("daf.docx"));
+                QString cerr;
+                check(convert::pdfToDocx(*e, docx, &cerr), "a page of Gemara to Word " + cerr);
+                QZipReader zip(docx);
+                const QString body = QString::fromUtf8(zip.fileData("word/document.xml"));
+                check(body.count(QLatin1String("<wps:linkedTxbx")) >= 1 && !zip.fileData("word/fonts/font1.odttf").isEmpty() && !body.contains(QLatin1String("<w:sectPr></w:sectPr>")), QStringLiteral("each text goes on from box to box (%1), and the letters of Rashi go with it").arg(body.count(QLatin1String("<wps:linkedTxbx"))));
+                QString plain = body;
+                plain.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
+                const QString word = lettersOf(plain);
+                bool whole = true;
+                for (const char* part : {"מסדרתאתהשורותזולידזו", "לפיאורךהטקסטשבו", "מתפשטמתחתיהלכלהרוחב", "מראיהמקומות", "טושעאוחסירלה"}) whole = whole && word.contains(QString::fromUtf8(part));
+                check(whole, "with all their words, in order");
+            }
+            // a scan of it
+            if (e && defaultOcrLanguage().contains(QLatin1String("heb"))) {
+                const QString png = QDir(pics.path()).filePath(QStringLiteral("scan.png"));
+                e->render(0, 300 / 72.0, false).convertToFormat(QImage::Format_Grayscale8).save(png);
+                QString oerr;
+                auto scan = tools::imagesToPdf({png}, QSizeF(595, 842), 0, &oerr);
+                int n1 = 0, n2 = 0;
+                check(scan && ocrDocument(*scan, {0}, defaultOcrLanguage(), 300, {}, &oerr, &n1), "the scan of it is read " + oerr);
+                if (scan) {
+                    auto share = [&](const QString& from) {  // how many words of a text are found, one after the other
+                        const QString text = scan->readableText(0);
+                        const QStringList words = from.split(' ', Qt::SkipEmptyParts);
+                        qsizetype at = 0;
+                        int found = 0;
+                        for (const QString& w : words)
+                            if (const qsizetype q = text.indexOf(w, at); q >= 0 && q < at + 60) ++found, at = q + w.size();
+                            else if (at == 0 && q >= 0) ++found, at = q + w.size();
+                        return double(found) / words.size();
+                    };
+                    const double g1 = share(QStringLiteral("המילים האלה, מוחקים אותן וכותבים במקומן, או מדביקים טקסט ממקום אחר. כל טקסט נכתב בתיבה משלו, ויריעה מסדרת את השורות זו ליד זו."));
+                    const double t1 = share(QStringLiteral("הוא ממשיך לרדת לאורך הגמרא גם אחרי שרש\"י נגמר, ואם הוא ארוך מהגמרא הוא מתפשט מתחתיה לכל הרוחב."));
+                    check(g1 > 0.85 && t1 > 0.7, QStringLiteral("each text by itself, also in the letters of Rashi (%1, %2)").arg(g1).arg(t1));
+                    {
+                        YERIA_PDFIUM_LOCK;
+                        check(layout::isScannedPage(*scan, 0), "it is known for a scan that was read");
+                    }
+                    const int before = scan->charCount(0);
+                    ocrDocument(*scan, {0}, defaultOcrLanguage(), 300, {}, &oerr, &n2);
+                    check(n1 == n2 && std::abs(scan->charCount(0) - before) < 5, QStringLiteral("read again, the new reading takes the place of the old one (%1, %2 words)").arg(n1).arg(n2));
+                }
+            }
+        }
     }
 
     // ---- templates of the user's own

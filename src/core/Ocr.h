@@ -23,6 +23,7 @@ struct OcrWord {
 struct OcrLine {
     QString text;
     QVector<OcrWord> words;
+    bool rashi = false;  // written in the letters of Rashi
 };
 
 struct OcrLanguage {

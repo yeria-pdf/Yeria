@@ -69,4 +69,5 @@ HE_ONE = {
     "%n word(s) got signs.": "מילה אחת נוקדה.",
     "%n have a dotted line, because they have other readings too: the right button gives them.": "אחת מסומנת בקו מנוקד, כי יש לה עוד קריאות: לחיצה ימנית נותנת לבחור.",
     "%n were not in the dictionary.": "מילה אחת לא נמצאה במילון.",
+    "%n of the pages were already read by some program. Read them again? The new reading takes the place of the old one.": "עמוד אחד כבר נקרא בעבר על ידי תוכנה כלשהי. לקרוא אותו מחדש? הקריאה החדשה תבוא במקום הישנה.",
 }

@@ -194,6 +194,13 @@ Save the document to keep the result.</source>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n of the pages were already read by some program. Read them again? The new reading takes the place of the old one.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n field(s) were filled in. Look them over; Ctrl+Z takes them back.</source>
         <translation type="unfinished">
             <numerusform></numerusform>

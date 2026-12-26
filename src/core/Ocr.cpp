@@ -1,9 +1,13 @@
 #include "core/Ocr.h"
 
 #include "core/PdfDocument.h"
+#include "core/Layout.h"
+#include "core/PageTexts.h"
 #include "core/Pdfium.h"
 #include "core/TrueType.h"
 
+#include <cstring>
+#include <QtConcurrent/QtConcurrentMap>
 #include <QCoreApplication>
 #include <QFile>
 #include <QRegularExpression>
@@ -84,7 +88,7 @@ static QVector<OcrLanguage> tessLanguages() {
     QStringList codes;
     for (const QFileInfo& fi : QDir(dir).entryInfoList({"*.traineddata"}, QDir::Files, QDir::Name)) {
         const QString c = fi.completeBaseName();
-        if (c != "osd" && c != "equ") codes << c;
+        if (c != "osd" && c != "equ" && c != "heb_rashi") codes << c;  // (the letters of Rashi are known by themselves, see readTexts)
     }
     auto label = [](const QStringList& cs) {
         QStringList n;
@@ -98,7 +102,8 @@ static QVector<OcrLanguage> tessLanguages() {
     return out;
 }
 
-static QVector<OcrLine> ocrImageTesseract(const QImage& src, const QString& langs, QString* error) {
+// `block`: one text, one line under the other (not a page of columns and pictures). `sure`: how sure it is, 0..100
+static QVector<OcrLine> ocrImageTesseract(const QImage& src, const QString& langs, QString* error, bool block = false, double* sure = nullptr) {
     QVector<OcrLine> out;
     const QString dir = tessDataDir();
     if (dir.isEmpty()) {
@@ -113,7 +118,7 @@ static QVector<OcrLine> ocrImageTesseract(const QImage& src, const QString& lang
         if (error) *error = tr("Cannot load OCR language \"%1\".").arg(langs);
         return out;
     }
-    api.SetPageSegMode(tesseract::PSM_AUTO);
+    api.SetPageSegMode(block ? tesseract::PSM_SINGLE_BLOCK : tesseract::PSM_AUTO);
     QImage img = src.convertToFormat(QImage::Format_RGB888);
     api.SetImage(img.constBits(), img.width(), img.height(), 3, int(img.bytesPerLine()));
     api.SetSourceResolution(300);
@@ -123,6 +128,7 @@ static QVector<OcrLine> ocrImageTesseract(const QImage& src, const QString& lang
     }
     std::unique_ptr<tesseract::ResultIterator> it(api.GetIterator());
     if (!it) return out;
+    double sum = 0, letters = 0;
     OcrLine line;
     auto flush = [&]() {
         if (line.words.isEmpty()) return;
@@ -142,9 +148,12 @@ static QVector<OcrLine> ocrImageTesseract(const QImage& src, const QString& lang
         if (!it->BoundingBox(tesseract::RIL_WORD, &x1, &y1, &x2, &y2)) continue;
         const QString w = QString::fromUtf8(txt.get()).trimmed();
         if (w.isEmpty()) continue;
+        sum += it->Confidence(tesseract::RIL_WORD) * w.size();
+        letters += w.size();
         line.words.push_back({w, QRectF(x1, y1, x2 - x1, y2 - y1)});
     } while (it->Next(tesseract::RIL_WORD));
     flush();
+    if (sure) *sure = letters > 0 ? sum / letters : 0;
     api.End();
     return out;
 }
@@ -219,12 +228,29 @@ static QVector<OcrLine> ocrImageMta(const QImage& src, const QString& tag, QStri
     return out;
 }
 
+#ifdef YERIA_HAVE_TESSERACT
+static QVector<OcrLine> readTexts(const QImage& page, const QString& langs, QString* error);
+#endif
+
 QVector<OcrLine> ocrImage(const QImage& image, const QString& tagIn, QString* error) {
     const QString tag = tagIn.isEmpty() ? defaultOcrLanguage() : tagIn;
 #ifdef YERIA_HAVE_TESSERACT
     if (tag.startsWith("tess:")) {
         QString e;
-        auto r = ocrImageTesseract(image, tag.mid(5), &e);
+        auto r = readTexts(image, tag.mid(5), &e);
+        if (r.isEmpty()) {
+            double sure = 0;
+            r = ocrImageTesseract(image, tag.mid(5), &e, false, &sure);
+            // a page in the letters of Rashi
+            if (sure < 72 && !r.isEmpty() && tag.contains(QStringLiteral("heb")) && QFileInfo::exists(tessDataDir() + QStringLiteral("/heb_rashi.traineddata"))) {
+                double other = 0;
+                auto again = ocrImageTesseract(image, QStringLiteral("heb_rashi+heb"), &e, false, &other);
+                if (other > sure + 4) {
+                    r = again;
+                    for (OcrLine& l : r) l.rashi = true;
+                }
+            }
+        }
         if (error) *error = e;
         return r;
     }
@@ -234,6 +260,104 @@ QVector<OcrLine> ocrImage(const QImage& image, const QString& tagIn, QString* er
     if (error) *error = err;
     return res;
 }
+
+#ifdef YERIA_HAVE_TESSERACT
+// The letters of a Hebrew text may be those of Rashi: which of the two reads a piece of it better?
+static QString lettersOf(const QImage& piece, const QString& langs) {
+    if (!langs.split('+').contains(QStringLiteral("heb")) || !QFileInfo::exists(tessDataDir() + QStringLiteral("/heb_rashi.traineddata"))) return langs;
+    double square = 0, rashi = 0;
+    QString e;
+    ocrImageTesseract(piece, QStringLiteral("heb"), &e, true, &square);
+    if (square > 88) return QStringLiteral("heb");
+    ocrImageTesseract(piece, QStringLiteral("heb_rashi"), &e, true, &rashi);
+    // (with the square ones beside it: the words that are explained are written in them)
+    return rashi > square + 3 ? QStringLiteral("heb_rashi+heb") : QStringLiteral("heb");
+}
+
+// A page of several texts side by side (a page of Gemara, narrow columns): each is read by itself, with nothing else around it.
+// The lines come in the order of the texts. Empty: it is not such a page.
+static QVector<OcrLine> readTexts(const QImage& page, const QString& langs, QString* error) {
+    const bool hebrew = langs.contains(QStringLiteral("heb"));
+    const QVector<layout::SideText> texts = layout::sideTexts(page, hebrew);
+    if (texts.isEmpty()) return {};
+    struct Job {
+        QRect rect;
+        QVector<QRectF> lines;
+        QString langs;
+        QVector<OcrLine> read;
+        QString error;
+        int text = 0;
+    };
+    QVector<Job> jobs;
+    const QImage gray = page.convertToFormat(QImage::Format_Grayscale8);
+    // only these lines, the rest of the page is white
+    auto picture = [&](const QRect& r, const QVector<QRectF>& lines) {
+        QImage out(r.size(), QImage::Format_Grayscale8);
+        out.fill(255);
+        for (const QRectF& l : lines) {
+            const QRect from = l.toAlignedRect().adjusted(-3, -4, 3, 4).intersected(r).intersected(gray.rect());
+            for (int y = from.top(); y <= from.bottom(); ++y) std::memcpy(out.scanLine(y - r.top()) + from.left() - r.left(), gray.constScanLine(y) + from.left(), size_t(from.width()));
+        }
+        return out;
+    };
+    for (int k = 0; k < texts.size(); ++k) {
+        const layout::SideText& t = texts[k];
+        // its letters, seen on a few full lines from its middle
+        QVector<QRectF> few;
+        const int middle = int(t.boxes.size()) / 2;
+        for (int l = std::max(0, middle - 3); l < std::min(int(t.boxes.size()), middle + 3); ++l) few << t.boxes[l];
+        QRectF around;
+        for (const QRectF& f : few) around = around.united(f);
+        const QString own = lettersOf(picture(around.toAlignedRect().adjusted(-20, -20, 20, 20), few), langs);
+        // pieces of one width
+        for (int l = 0; l < t.boxes.size();) {
+            int e = l + 1;
+            while (e < t.boxes.size() && std::abs(t.columns[e].first - t.columns[l].first) < page.width() * 0.02 && std::abs(t.columns[e].second - t.columns[l].second) < page.width() * 0.02 &&
+                   t.boxes[e].top() - t.boxes[e - 1].bottom() < t.boxes[l].height() * 3)
+                ++e;
+            Job j;
+            j.text = k;
+            j.lines = t.boxes.mid(l, e - l);
+            QRectF r;
+            for (const QRectF& b : std::as_const(j.lines)) r = r.united(b);
+            j.rect = r.toAlignedRect().adjusted(-20, -20, 20, 20);
+            j.langs = own;
+            jobs << j;
+            l = e;
+        }
+    }
+    // what is in none of them: the head of the page, titles
+    {
+        QImage rest = gray.copy();
+        for (const layout::SideText& t : texts)
+            for (const QRectF& b : t.boxes) {
+                const QRect r = b.toAlignedRect().adjusted(-2, -3, 2, 3).intersected(rest.rect());
+                for (int y = r.top(); y <= r.bottom(); ++y) std::memset(rest.scanLine(y) + r.left(), 255, size_t(r.width()));
+            }
+        Job j;
+        j.text = -1;
+        j.rect = rest.rect();
+        j.langs = langs;
+        QString e;
+        j.read = ocrImageTesseract(rest, langs, &e);
+        jobs.prepend(j);
+    }
+    QtConcurrent::blockingMap(jobs, [&](Job& j) {
+        if (j.text < 0) return;
+        j.read = ocrImageTesseract(picture(j.rect, j.lines), j.langs, &j.error, true);
+        for (OcrLine& l : j.read) {
+            l.rashi = j.langs.startsWith(QStringLiteral("heb_rashi"));
+            for (OcrWord& w : l.words) w.rect.translate(j.rect.topLeft());
+        }
+    });
+    QVector<OcrLine> out;
+    for (const Job& j : std::as_const(jobs)) {
+        if (!j.error.isEmpty() && error) *error = j.error;
+        out += j.read;
+    }
+    return out;
+}
+#endif
 
 // PDF text is drawn glyph by glyph left to right, and text extraction applies the bidi
 // algorithm to that visual order. A right-to-left word must therefore be stored reversed
@@ -303,14 +427,22 @@ bool ocrDocument(PdfDocument& doc, const QList<int>& pages, const QString& tag, 
         return false;
     }
     doc.checkpoint(tr("Recognize text (OCR)"));
-    const double scale = dpi / 72.0;
     int added = 0;
     FPDF_FONT font = nullptr;
+    // (the words in the letters of Rashi are kept in a font of such letters: what becomes of the page later, a Word file, is written in them too)
+    FPDF_FONT rashi = nullptr;
+    QByteArray rashiData;
     for (int i = 0; i < pages.size(); ++i) {
         if (progress && !progress(i, pages.size())) break;
         const int pg = pages[i];
+        // (some scanners make pages of a metre: such a picture would be too large, and has no more in it)
+        const QSizeF paper = doc.pageSize(pg);
+        const double scale = std::min(dpi / 72.0, 5200.0 / std::max({1.0, paper.width(), paper.height()}));
         QImage img = doc.render(pg, scale, false);
-        if (img.isNull()) continue;
+        if (img.isNull()) {
+            if (error && error->isEmpty()) *error = tr("Page %1 could not be read as a picture.").arg(pg + 1);
+            continue;
+        }
         QString err;
         QVector<OcrLine> lines = ocrImage(img, tag, &err);
         if (!err.isEmpty() && lines.isEmpty()) {
@@ -330,12 +462,28 @@ bool ocrDocument(PdfDocument& doc, const QList<int>& pages, const QString& tag, 
         }
         FPDF_PAGE page = core->page(pg);
         if (!page) continue;
+        if (!rashi && std::any_of(lines.cbegin(), lines.cend(), [](const OcrLine& l) { return l.rashi; })) {
+            if (QFile f(QStringLiteral(":/fonts/YeriaRashi-Regular.ttf")); f.open(QIODevice::ReadOnly)) rashiData = f.readAll();
+            if (!rashiData.isEmpty()) rashi = FPDFText_LoadFont(core->doc, reinterpret_cast<const uint8_t*>(rashiData.constData()), uint32_t(rashiData.size()), FPDF_FONT_TRUETYPE, true);
+        }
+        // (a page that was read before, by some other program: the new reading takes the place of the old one)
+        if (QVector<void*> old; !lines.isEmpty() && layout::isScannedPage(doc, pg, &old))
+            for (void* o : std::as_const(old))
+                if (FPDFPage_RemoveObject(page, static_cast<FPDF_PAGEOBJECT>(o))) FPDFPageObj_Destroy(static_cast<FPDF_PAGEOBJECT>(o));
         PageGeom g = core->geom(pg);
         for (const OcrLine& line : lines) {
-            for (const OcrWord& w : line.words) {
+            // (the words of a line stand on one line, as high as most of them)
+            QVector<double> tops, feet;
+            for (const OcrWord& w : line.words) tops << w.rect.top(), feet << w.rect.bottom();
+            std::sort(tops.begin(), tops.end());
+            std::sort(feet.begin(), feet.end());
+            const double top = tops.isEmpty() ? 0 : tops[tops.size() / 2], foot = feet.isEmpty() ? 0 : feet[feet.size() / 2];
+            for (OcrWord w : line.words) {
+                if (line.words.size() > 2 && std::abs(w.rect.top() - top) < (foot - top) * 0.6 && std::abs(w.rect.bottom() - foot) < (foot - top) * 0.6) w.rect.setTop(top), w.rect.setBottom(foot);
                 if (w.text.trimmed().isEmpty()) continue;
                 QRectF vr(w.rect.topLeft() / scale, w.rect.size() / scale);
-                FPDF_PAGEOBJECT t = FPDFPageObj_CreateTextObj(core->doc, font, 10.0f);
+                const bool own = line.rashi && rashi && std::all_of(w.text.cbegin(), w.text.cend(), [](QChar c) { return c.unicode() >= 0x5D0 && c.unicode() <= 0x5EA; });  // (there are no other signs in it)
+                FPDF_PAGEOBJECT t = FPDFPageObj_CreateTextObj(core->doc, own ? rashi : font, 10.0f);
                 if (!t) continue;
                 FPDFText_SetText(t, wide(toVisualOrder(w.text)));
                 FPDFTextObj_SetTextRenderMode(t, FPDF_TEXTRENDERMODE_INVISIBLE);
@@ -360,6 +508,7 @@ bool ocrDocument(PdfDocument& doc, const QList<int>& pages, const QString& tag, 
     if (font) {
         YERIA_PDFIUM_LOCK;
         FPDFFont_Close(font);
+        if (rashi) FPDFFont_Close(rashi);
     }
     if (progress) progress(pages.size(), pages.size());
     if (wordsAdded) *wordsAdded = added;

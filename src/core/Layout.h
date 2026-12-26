@@ -80,11 +80,25 @@ struct Block {
     bool ruled = false;         // drawn with lines (else found from the text alignment)
 };
 
+// One of the texts of a page that has several: the shape that its lines make
+struct SideShape {
+    struct Part {  // lines one under the other with the same edges
+        double left = 0, right = 0;
+        double first = 0, last = 0;  // the lines that its first and its last line of words stand on
+        int lines = 0;
+    };
+    QString family;      // the font that most of it is written in
+    double size = 0;
+    double leading = 0;  // from line to line
+    QVector<Part> parts;  // from the top
+};
+
 struct Page {
     QSizeF size;  // points
     QHash<QString, int> fonts;  // the font families of its text, and how many letters each has
     double gutter = -1;  // the middle of the empty strip between two columns of text
     int streams = 0;     // several texts side by side (Line::stream); the blocks are one text after the other
+    QVector<SideShape> texts;  // each of them (Line::stream - 1)
     QVector<Block> blocks;
 };
 
@@ -105,6 +119,9 @@ QVector<Page> analyze(PdfDocument& doc, const QList<int>& pages = {}, const Opti
 QVector<WordBox> pageWords(PdfDocument& doc, int page);
 // The lines of a page in reading order (no tables or blocks).
 QVector<Line> pageLines(PdfDocument& doc, int page);
+// A scanned page that some program has read already: a picture as large as the page, and letters that are not seen.
+// `hidden`: the objects of these letters (FPDF_PAGEOBJECT). Call with the PDFium lock held.
+bool isScannedPage(PdfDocument& doc, int page, QVector<void*>* hidden = nullptr);
 // Which letters of the page's text cannot be seen (clipped away, or off the page): a test by the
 // letter's index in the page text. Call with the PDFium lock held.
 std::function<bool(int)> hiddenLetters(PdfDocument& doc, int page);

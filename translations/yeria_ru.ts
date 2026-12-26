@@ -846,6 +846,10 @@ Enter the password to open it:</source>
         <translation>Распознавание текста (OCR)</translation>
     </message>
     <message>
+        <source>Page %1 could not be read as a picture.</source>
+        <translation>Страницу %1 не удалось прочитать как изображение.</translation>
+    </message>
+    <message>
         <source>Cannot load font into the document</source>
         <translation>Не удалось загрузить шрифт в документ</translation>
     </message>
@@ -2724,6 +2728,14 @@ Save the document to keep the result.</source>
     <message>
         <source>OCR</source>
         <translation>Распознавание</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of the pages were already read by some program. Read them again? The new reading takes the place of the old one.</source>
+        <translation>
+            <numerusform>Страниц, уже прочитанных какой-то программой: %n. Прочитать их заново? Новое чтение заменит старое.</numerusform>
+            <numerusform>Страниц, уже прочитанных какой-то программой: %n. Прочитать их заново? Новое чтение заменит старое.</numerusform>
+            <numerusform>Страниц, уже прочитанных какой-то программой: %n. Прочитать их заново? Новое чтение заменит старое.</numerusform>
+        </translation>
     </message>
     <message>
         <source>The selected pages already contain text.</source>
@@ -8182,10 +8194,6 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Листы Гемары</translation>
     </message>
     <message>
-        <source>Write one: Rashi and Tosafot are arranged around the text by themselves (Write a document &gt; Page of Gemara). A PDF of such a page is copied, searched and converted to Word with each text whole.</source>
-        <translation>Напишите такой лист: Раши и Тосафот сами располагаются вокруг текста (Написать документ &gt; Лист Гемары). Из PDF такого листа каждый текст копируется, ищется и переводится в Word целиком.</translation>
-    </message>
-    <message>
         <source>Hebrew vowel signs</source>
         <translation>Огласовки иврита</translation>
     </message>
@@ -8330,6 +8338,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, formulas and signs. Each document is a tab, beside the home page and the open PDF files.</source>
         <translation>Письмо, отчёт, бланк или книга с первого слова: пишите прямо на странице, как в текстовом редакторе. Таблицы, сноски, формулы и знаки. Каждый документ — вкладка рядом с главной страницей и открытыми PDF.</translation>
+    </message>
+    <message>
+        <source>Write one: Rashi and Tosafot are arranged around the text by themselves, with Ein Mishpat and Mesoret HaShas in the margins (Write a document &gt; Page of Gemara). A page of a PDF, also a scanned one in the letters of Rashi, is read with each text whole, and keeps its shape in Word.</source>
+        <translation>Напишите такую страницу: Раши и Тосафот сами располагаются вокруг текста, а Эйн Мишпат и Месорет а-Шас — на полях (Написать документ &gt; Страница Гемары). Страница из PDF, в том числе отсканированная и набранная шрифтом Раши, читается так, что каждый текст остаётся целым, а в Word сохраняет свой вид.</translation>
     </message>
     <message>
         <source>Changing a word leaves the drawings, tables and formulas beside it exactly as they were. Typing in forms is kept, and Hebrew words with brackets, numbers and quotes are found.</source>
@@ -8561,6 +8573,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>One column from here</source>
         <translation>Одна колонка отсюда</translation>
+    </message>
+    <message>
+        <source>Page of Gemara</source>
+        <translation>Страница Гемары</translation>
+    </message>
+    <message>
+        <source>Gemara, with Rashi and Tosafot around it</source>
+        <translation>Гемара, вокруг неё Раши и Тосафот</translation>
+    </message>
+    <message>
+        <source>Ein Mishpat, in the margin beside Tosafot</source>
+        <translation>Эйн Мишпат, на полях рядом с Тосафот</translation>
+    </message>
+    <message>
+        <source>Mesoret HaShas, in the margin beside Rashi</source>
+        <translation>Месорет а-Шас, на полях рядом с Раши</translation>
     </message>
     <message>
         <source>Coloured box</source>
@@ -9505,10 +9533,6 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Sign or formula...</source>
         <translation>Знак или формула...</translation>
-    </message>
-    <message>
-        <source>Page of Gemara (Rashi and Tosafot around it)</source>
-        <translation>Лист Гемары (Раши и Тосафот вокруг)</translation>
     </message>
     <message>
         <source>Smaller on the screen</source>

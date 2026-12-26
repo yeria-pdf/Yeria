@@ -15,6 +15,7 @@
 #include "core/Exporter.h"
 #include "core/Ocr.h"
 #include "core/PdfA.h"
+#include "core/Pdfium.h"
 #include "core/QpdfTools.h"
 #include "core/Redactor.h"
 #include "core/Signer.h"
@@ -1365,9 +1366,21 @@ void DocumentTab::ocr() {
     if (d.exec() != QDialog::Accepted) return;
     QList<int> pages = d.pages();
     // skip pages that already have text
-    QList<int> todo;
-    for (int p : pages)
+    QList<int> todo, read;
+    for (int p : pages) {
         if (m_doc->charCount(p) < 20) todo << p;
+        else {
+            YERIA_PDFIUM_LOCK;
+            if (layout::isScannedPage(*m_doc, p)) read << p;
+        }
+    }
+    // (many scans come with a reading that is hardly worth anything)
+    if (!read.isEmpty() && QMessageBox::question(this, tr("OCR"), tr("%n of the pages were already read by some program. Read them again? The new reading takes the place of the old one.", "", int(read.size()))) == QMessageBox::Yes) {
+        todo += read;
+        std::sort(todo.begin(), todo.end());
+    } else if (!read.isEmpty() && todo.isEmpty()) {
+        return;
+    }
     if (todo.isEmpty()) {
         QMessageBox::information(this, tr("OCR"), tr("The selected pages already contain text."));
         return;
