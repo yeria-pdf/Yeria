@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   pull_request:
 
+# (the release is made with the key that GitHub gives to each run)
+permissions:
+  contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -71,6 +75,7 @@ jobs:
           python tests\check_package.py dist\Yeria build\Release
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Compress-Archive dist\Yeria\* dist\Yeria-portable-win64.zip
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           tools\installer\make_installer.ps1 -out dist
           # whoever gives out the Qt libraries has to be able to give their source
           python tools\get_licenses.py qt-source
@@ -87,6 +92,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "יריעה ${{ github.ref_name }}"
+          body: |
+            **להתקנה מורידים את `Yeria-setup.exe` ופותחים אותו.** צריך Windows 10 או 11 של 64 סיביות, בלי הרשאות מנהל.
+
+            אם ווינדוס כותב "Windows הגן על המחשב שלך": להתקנה אין עדיין חתימה דיגיטלית. בודקים שהקובץ ירד מהדף הזה, לוחצים "מידע נוסף" ואז "הפעל בכל זאת".
+
+            זו גרסת ניסיון. שמרו עותק של מסמכים חשובים לפני שמשנים אותם. נתקלתם בתקלה? בתוכנה: עזרה > דיווח על בעיה.
+
+            `Yeria-portable-win64.zip` הוא אותה תוכנה בלי התקנה. הקבצים `qt*.tar.xz` הם קוד המקור של ספריית Qt, ומי שרק מתקין לא צריך אותם.
           files: |
             dist/*.zip
             dist/*-setup.exe

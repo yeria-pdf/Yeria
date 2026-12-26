@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>יריעה – עורך PDF חינמי בעברית</title>
+<meta name="description" content="יריעה: תוכנה חינמית בקוד פתוח לווינדוס, לפתיחה, תיקון, מילוי, חתימה וכתיבה של קובצי PDF. בעברית מלאה.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; --ink: #17202b; --soft: #4a5868; --page: #fbfaf7; --card: #ffffff; --line: #d9dee5; --main: #1f4e9e; --on: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #eef2f7; --soft: #b9c4d1; --page: #14181e; --card: #1d232b; --line: #38424e; --main: #8db4f5; --on: #10151c; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1.25rem/1.65 "Segoe UI", Arial, sans-serif; }
+  main, footer { max-width: 60rem; margin-inline: auto; padding: 1.5rem 1.25rem; }
+  header { text-align: center; padding-block: 2rem 1rem; }
+  h1 { font-size: 3rem; line-height: 1.2; margin: .5rem 0; }
+  h2 { font-size: 1.7rem; margin: 2.5rem 0 .5rem; }
+  .lead { font-size: 1.45rem; color: var(--soft); margin: 0 auto 1.75rem; max-width: 42rem; }
+  .get { display: inline-block; background: var(--main); color: var(--on); font-size: 1.5rem; font-weight: 600; text-decoration: none; padding: .9rem 2.2rem; border-radius: .6rem; }
+  .get:hover { text-decoration: underline; }
+  a { color: var(--main); }
+  a:focus-visible { outline: 3px solid var(--main); outline-offset: 4px; border-radius: .3rem; }
+  .small { color: var(--soft); font-size: 1.1rem; }
+  img.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .6rem; margin-block: 1.5rem; }
+  .note { background: var(--card); border: 1px solid var(--line); border-inline-start: .35rem solid var(--main); border-radius: .5rem; padding: 1rem 1.25rem; }
+  .note p { margin: .25rem 0; }
+  li { margin-block: .4rem; }
+  footer { border-top: 1px solid var(--line); margin-top: 3rem; color: var(--soft); font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="" width="88" height="88">
+    <h1>יריעה</h1>
+    <p class="lead">עורך PDF חינמי לווינדוס, בעברית מלאה. פותחים קובץ, מתקנים מילה, ממלאים טופס, חותמים, וכותבים מסמך חדש.</p>
+    <a class="get" href="https://github.com/Elazar613/Yeria/releases/latest/download/Yeria-setup.exe">הורדה חינם</a>
+    <p class="small">Windows 10 או 11 של 64 סיביות, בלי הרשאות מנהל.</p>
+  </header>
+
+  <img class="shot" src="screenshots/home.png" alt="מסך הפתיחה של יריעה: כפתורים גדולים לכל משימה">
+
+  <h2>איך מתקינים</h2>
+  <ol>
+    <li>לוחצים על "הורדה חינם" ופותחים את הקובץ שירד.</li>
+    <li>לוחצים "הבא" עד הסוף.</li>
+  </ol>
+  <div class="note">
+    <p><strong>אם ווינדוס כותב "Windows הגן על המחשב שלך":</strong> להתקנה אין עדיין חתימה דיגיטלית. בודקים שהקובץ ירד מכאן, לוחצים "מידע נוסף" ואז "הפעל בכל זאת".</p>
+  </div>
+
+  <h2>מה אפשר לעשות</h2>
+  <ul>
+    <li><strong>לתקן מילה ב-PDF</strong> בלחיצה כפולה עליה, גם בעברית.</li>
+    <li><strong>למלא טופס ולחתום</strong>, ולשמור את הפרטים שלכם לפעם הבאה.</li>
+    <li><strong>לכתוב מסמך</strong>: מכתב, חוזה, דוח, ואפילו דף גמרא עם רש"י ותוספות מסביב.</li>
+    <li><strong>להפוך PDF לוורד או לאקסל</strong>, ובחזרה.</li>
+    <li><strong>לחפש ולהעתיק מתוך סריקה</strong>, אחרי זיהוי טקסט.</li>
+    <li><strong>להגדיל את כל המסך</strong>, עד 250%.</li>
+  </ul>
+  <img class="shot" src="screenshots/edit.png" alt="תיקון רשימה בתוך מכתב ביריעה" loading="lazy">
+
+  <h2>זו גרסת ניסיון</h2>
+  <p>שמרו עותק של מסמכים חשובים לפני שמשנים אותם. מצאתם תקלה? בתוכנה בוחרים עזרה ואז "דיווח על בעיה", או <a href="https://github.com/Elazar613/Yeria/issues">כותבים לנו ב-GitHub</a>.</p>
+
+  <h2>פרטיות</h2>
+  <p>המסמכים נשארים במחשב שלכם. פעם ביום יריעה שואלת את GitHub אם יצאה גרסה חדשה, ואפשר לבטל את זה בהגדרות.</p>
+</main>
+<footer>
+  <p>יריעה היא תוכנה חופשית בקוד פתוח. <a href="https://github.com/Elazar613/Yeria">קוד המקור והרישיון</a> · <a href="https://github.com/Elazar613/Yeria/releases">כל הגרסאות</a></p>
+</footer>
+</body>
+</html>
