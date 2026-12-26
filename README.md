@@ -12,7 +12,7 @@
 יריעה היא תוכנה חינמית לפתיחה, תיקון, מילוי, חתימה וכתיבה של קובצי PDF. היא נבנתה בעברית מההתחלה, והיא מתאימה גם למי שלא מתמצא במחשבים ולמי שמתקשה לראות: אפשר להגדיל את כל המסך, עד 250%.
 
 ### הורדה והתקנה
-1. נכנסים אל [דף ההורדה](https://github.com/Elazar613/Yeria/releases/latest) ולוחצים על הקובץ שמסתיים ב-`setup.exe`.
+1. נכנסים אל [דף ההורדה](https://github.com/yeria-pdf/Yeria/releases/latest) ולוחצים על הקובץ שמסתיים ב-`setup.exe`.
 2. פותחים את הקובץ שירד ולוחצים "הבא" עד הסוף. לא צריך הרשאות מנהל.
 3. **אם ווינדוס כותב "Windows הגן על המחשב שלך":** זה קורה כי להתקנה אין עדיין חתימה דיגיטלית. בודקים שהקובץ הגיע מהדף הזה, לוחצים "מידע נוסף" ואז "הפעל בכל זאת".
 
@@ -64,7 +64,7 @@
 
 Yeria is a free PDF viewer, editor and writer in C++ (Qt 6, PDFium, qpdf), designed to run well on low-end PCs.
 
-**Download:** the `setup.exe` of the [latest release](https://github.com/Elazar613/Yeria/releases/latest), for 64-bit Windows 10 and 11; no administrator rights are needed. The installer is not signed yet, so Windows may show a warning ("More info" > "Run anyway"). Yeria is still a trial version: keep a copy of important documents.
+**Download:** the `setup.exe` of the [latest release](https://github.com/yeria-pdf/Yeria/releases/latest), for 64-bit Windows 10 and 11; no administrator rights are needed. The installer is not signed yet, so Windows may show a warning ("More info" > "Run anyway"). Yeria is still a trial version: keep a copy of important documents.
 
 ![Writing a letter](docs/screenshots/write.png)
 
@@ -106,7 +106,7 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 
 ### License
 Copyright (C) 2026 The Yeria authors. GNU GPL v3 or later ([LICENSE](LICENSE)), without any warranty.
-Source code: https://github.com/Elazar613/Yeria
+Source code: https://github.com/yeria-pdf/Yeria
 
 Yeria is built with Qt (LGPL-3.0), PDFium (BSD-3-Clause, Apache-2.0), qpdf (Apache-2.0), Tesseract and its language files (Apache-2.0), Leptonica (BSD-2-Clause), Tabler Icons (MIT), a dictionary of vowel signs from Project Ben-Yehuda, the Open Scriptures Hebrew Bible and the Hebrew Wiktionary (CC BY-SA 4.0) and others: [all of them, with their notices](licenses/THIRD-PARTY-NOTICES.txt). Most of the code was written with an AI assistant (Claude).
 
