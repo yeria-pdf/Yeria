@@ -78,6 +78,8 @@ Filename: "{app}\yeria.exe"; Parameters: "--register"; Flags: runhidden waitunti
 ; the Word add-in (a "Yeria" tab on Word's ribbon, like Acrobat's) - per user, no administrator
 Filename: "{app}\yeria.exe"; Parameters: "--install-word-addin"; Flags: runhidden waituntilterminated; Tasks: wordaddin
 Filename: "{app}\yeria.exe"; Description: "{cm:LaunchNow}"; Flags: postinstall nowait skipifsilent
+; an update that was asked for inside Yeria: it opens again
+Filename: "{app}\yeria.exe"; Flags: nowait; Check: RelaunchAsked
 
 [UninstallRun]
 Filename: "{app}\yeria.exe"; Parameters: "--unregister"; Flags: runhidden waituntilterminated; RunOnceId: "unregister"
@@ -91,6 +93,11 @@ begin
   Result := (RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe', '', p) and FileExists(p)) or
             (RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe', '', p) and FileExists(p)) or
             (RegQueryStringValue(HKCU, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe', '', p) and FileExists(p));
+end;
+
+function RelaunchAsked(): Boolean;
+begin
+  Result := WizardSilent() and (ExpandConstant('{param:relaunch|0}') = '1');
 end;
 
 // Yeria's tool server (yeria-cli.exe, run in the background by Claude and other AI programs

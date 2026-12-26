@@ -3,6 +3,15 @@
 #include "app/Icons.h"
 #include "app/Settings.h"
 
+#include <QTemporaryDir>
+#include <QProgressBar>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QNetworkAccessManager>
+#include <QFileInfo>
+#include <QFile>
+#include <QDir>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QGridLayout>
@@ -32,6 +41,11 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.3"),
+         {
+             {"download", WhatsNewDialog::tr("Updating with one click"),
+              WhatsNewDialog::tr("When a new version comes out, press \"Update now\": Yeria downloads it, installs it and opens again. No browser, and no blue window of Windows.")},
+         }},
         {QStringLiteral("0.2.2"),
          {
              {"download", WhatsNewDialog::tr("Updating, step by step"),
@@ -193,7 +207,14 @@ static QString plainNotes(QString s) {
     return s.trimmed();
 }
 
-bool showUpdate(QWidget* parent, const Updater::Release& r) {
+static void openDownload(QWidget* parent, const Updater::Release& r) {
+    if (!QDesktopServices::openUrl(r.link))
+        QMessageBox::warning(parent, WhatsNewDialog::tr("A new version of Yeria"), WhatsNewDialog::tr("The browser did not open. The address of the download:\n%1").arg(r.link.toString()));
+}
+
+QString showUpdate(QWidget* parent, const Updater::Release& r) {
+    // (a copy that was unpacked by hand, or a file whose sum is not known: the browser downloads it, and the person opens it)
+    const bool here = Updater::installed() && !r.sha256.isEmpty() && r.link.path().endsWith(QLatin1String("setup.exe"), Qt::CaseInsensitive);
     QDialog d(parent);
     d.setWindowTitle(WhatsNewDialog::tr("A new version of Yeria"));
     auto* lay = new QVBoxLayout(&d);
@@ -203,15 +224,27 @@ bool showUpdate(QWidget* parent, const Updater::Release& r) {
         auto* notes = new QTextBrowser(&d);
         notes->setAccessibleName(WhatsNewDialog::tr("What is new in it"));
         notes->setOpenLinks(false);
-        notes->setPlainText(plainNotes(r.notes));
+        QString words = r.notes;
+        // (how to install by hand is written after what is new: docs/release-notes.md)
+        if (const qsizetype at = words.indexOf(QStringLiteral("**איך מתקינים**")); here && at > 0) words.truncate(at);
+        notes->setPlainText(plainNotes(words));
         lay->addWidget(notes, 1);
     }
-    lay->addWidget(text(WhatsNewDialog::tr("The download opens in your browser. When it ends, close Yeria and open the file that was downloaded."), 1.0, false, &d));
-    lay->addWidget(text(WhatsNewDialog::tr("If Windows shows a blue window: \"More info\", and then \"Run anyway\". (Yeria has no digital signature yet.)"), 1.0, false, &d));
+    if (here) {
+        lay->addWidget(text(WhatsNewDialog::tr("Yeria downloads the update, closes, and opens again in the new version. If a document was not saved, it asks first."), 1.0, false, &d));
+    } else {
+        lay->addWidget(text(WhatsNewDialog::tr("The download opens in your browser. When it ends, close Yeria and open the file that was downloaded."), 1.0, false, &d));
+        lay->addWidget(text(WhatsNewDialog::tr("If Windows shows a blue window: \"More info\", and then \"Run anyway\". (Yeria has no digital signature yet.)"), 1.0, false, &d));
+    }
+    auto* bar = new QProgressBar(&d);
+    bar->setAccessibleName(WhatsNewDialog::tr("Downloading the update"));
+    bar->setRange(0, 0);
+    bar->hide();
+    lay->addWidget(bar);
     auto* row = new QHBoxLayout;
     auto* skip = new QPushButton(WhatsNewDialog::tr("Skip this version"), &d);
     auto* later = new QPushButton(WhatsNewDialog::tr("Later"), &d);
-    auto* get = new QPushButton(Icons::get("download"), WhatsNewDialog::tr("Download the update"), &d);
+    auto* get = new QPushButton(Icons::get("download"), here ? WhatsNewDialog::tr("Update now") : WhatsNewDialog::tr("Download the update"), &d);
     get->setDefault(true);
     row->addWidget(skip);
     row->addStretch(1);
@@ -219,16 +252,80 @@ bool showUpdate(QWidget* parent, const Updater::Release& r) {
     row->addWidget(get);
     for (QPushButton* b : {skip, later, get}) b->setMinimumSize(b->sizeHint().width() + 48, 38);
     lay->addLayout(row);
+
+    QString ready;      // the file, when all of it is here and it is the right one
+    QNetworkAccessManager net;
+    QNetworkReply* reply = nullptr;
+    QFile file;
+    QCryptographicHash sum(QCryptographicHash::Sha256);
+    bool stopped = false;
+    auto failed = [&](const QString& why, bool offerBrowser = true) {
+        file.close();
+        if (!file.fileName().isEmpty()) QDir(QFileInfo(file.fileName()).absolutePath()).removeRecursively();
+        QMessageBox box(QMessageBox::Warning, WhatsNewDialog::tr("A new version of Yeria"), why, QMessageBox::NoButton, &d);
+        // (not a file that somebody may have changed on its way)
+        QPushButton* browser = offerBrowser ? box.addButton(WhatsNewDialog::tr("Download in the browser"), QMessageBox::AcceptRole) : nullptr;
+        box.addButton(offerBrowser ? QMessageBox::Cancel : QMessageBox::Ok);
+        box.exec();
+        if (browser && box.clickedButton() == browser) openDownload(&d, r);
+        d.reject();
+    };
+    auto download = [&] {
+        // a folder of its own, that nobody else knows the name of
+        QTemporaryDir dir(QDir::tempPath() + QStringLiteral("/Yeria-update-XXXXXX"));
+        dir.setAutoRemove(false);
+        file.setFileName(dir.filePath(QStringLiteral("Yeria-setup.exe")));
+        if (!dir.isValid() || !file.open(QIODevice::WriteOnly)) return failed(WhatsNewDialog::tr("There is no place for the update in the folder of temporary files."));
+        skip->setEnabled(false);
+        get->setEnabled(false);
+        later->setText(WhatsNewDialog::tr("Cancel"));
+        later->setFocus();
+        bar->show();
+        QNetworkRequest req(r.link);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Yeria"));
+        req.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+        req.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+        req.setTransferTimeout(60000);  // (of silence)
+        reply = net.get(req);
+        QObject::connect(reply, &QNetworkReply::downloadProgress, bar, [&](qint64 got, qint64 all) {
+            if (got > 500LL * 1024 * 1024) reply->abort();
+            if (all > 0) bar->setRange(0, 1000), bar->setValue(int(got * 1000 / all));
+        });
+        QObject::connect(reply, &QNetworkReply::readyRead, &d, [&] {
+            const QByteArray part = reply->readAll();
+            sum.addData(part);
+            if (file.write(part) != part.size()) reply->abort();
+        });
+        QObject::connect(reply, &QNetworkReply::finished, &d, [&] {
+            if (stopped) return;
+            const QByteArray part = reply->readAll();
+            sum.addData(part);
+            const bool written = file.write(part) == part.size() && file.flush() && file.error() == QFileDevice::NoError;
+            file.close();
+            if (reply->error() != QNetworkReply::NoError || !written) return failed(WhatsNewDialog::tr("The update was not downloaded to its end. Check the internet connection and try again."));
+            if (QString::fromLatin1(sum.result().toHex()) != r.sha256) return failed(WhatsNewDialog::tr("The file that arrived is not the one that was published, so it was deleted and nothing was installed."), false);
+            ready = file.fileName();
+            d.accept();
+        });
+    };
     QObject::connect(skip, &QPushButton::clicked, &d, [&d] { d.done(2); });
     QObject::connect(later, &QPushButton::clicked, &d, &QDialog::reject);
-    QObject::connect(get, &QPushButton::clicked, &d, &QDialog::accept);
-    d.resize(520, 400);
+    QObject::connect(get, &QPushButton::clicked, &d, [&] {
+        if (here) download();
+        else d.done(3);
+    });
+    d.resize(560, 430);
     get->setFocus();
     const int answer = d.exec();
-    if (answer == QDialog::Accepted && !QDesktopServices::openUrl(r.link))
-        QMessageBox::warning(parent, WhatsNewDialog::tr("A new version of Yeria"), WhatsNewDialog::tr("The browser did not open. The address of the download:\n%1").arg(r.link.toString()));
+    if (reply && ready.isEmpty() && reply->isRunning()) {  // (closed in the middle)
+        stopped = true;
+        reply->abort();
+        file.close();
+        QDir(QFileInfo(file.fileName()).absolutePath()).removeRecursively();
+    }
+    if (answer == 3) openDownload(parent, r);
     if (answer == 2) Updater::skip(r.version);
-    return answer == 2;
+    return ready;
 }
 
 }  // namespace yeria

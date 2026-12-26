@@ -4454,6 +4454,12 @@ Continue?</source>
         <translation>Выделите слова и печатайте верные; Delete зачёркивает. Щёлкните между буквами и печатайте, чтобы вставить слова.</translation>
     </message>
     <message>
+        <source>Windows did not let the update start. The file is here, and can be opened by hand:
+%1</source>
+        <translation>Windows не дала запустить обновление. Файл находится здесь, его можно открыть вручную:
+%1</translation>
+    </message>
+    <message>
         <source>&amp;File</source>
         <translation>&amp;Файл</translation>
     </message>
@@ -8194,6 +8200,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Yeria внутри Word</translation>
     </message>
     <message>
+        <source>Updating with one click</source>
+        <translation>Обновление одним нажатием</translation>
+    </message>
+    <message>
+        <source>When a new version comes out, press "Update now": Yeria downloads it, installs it and opens again. No browser, and no blue window of Windows.</source>
+        <translation>Когда выходит новая версия, нажмите «Обновить сейчас»: Yeria загрузит её, установит и откроется снова. Без браузера и без синего окна Windows.</translation>
+    </message>
+    <message>
         <source>Updating, step by step</source>
         <translation>Обновление шаг за шагом</translation>
     </message>
@@ -8342,12 +8356,20 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Что в ней нового</translation>
     </message>
     <message>
+        <source>Yeria downloads the update, closes, and opens again in the new version. If a document was not saved, it asks first.</source>
+        <translation>Yeria загрузит обновление, закроется и снова откроется в новой версии. Если какой-то документ не сохранён, она сначала спросит.</translation>
+    </message>
+    <message>
         <source>The download opens in your browser. When it ends, close Yeria and open the file that was downloaded.</source>
         <translation>Загрузка откроется в браузере. Когда она закончится, закройте Yeria и откройте загруженный файл.</translation>
     </message>
     <message>
         <source>If Windows shows a blue window: "More info", and then "Run anyway". (Yeria has no digital signature yet.)</source>
         <translation>Если Windows покажет синее окно: «Подробнее», затем «Выполнить в любом случае». (У Yeria пока нет цифровой подписи.)</translation>
+    </message>
+    <message>
+        <source>Downloading the update</source>
+        <translation>Загрузка обновления</translation>
     </message>
     <message>
         <source>Skip this version</source>
@@ -8360,6 +8382,30 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Download the update</source>
         <translation>Скачать обновление</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Обновить сейчас</translation>
+    </message>
+    <message>
+        <source>Download in the browser</source>
+        <translation>Скачать в браузере</translation>
+    </message>
+    <message>
+        <source>There is no place for the update in the folder of temporary files.</source>
+        <translation>В папке временных файлов нет места для обновления.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>The update was not downloaded to its end. Check the internet connection and try again.</source>
+        <translation>Обновление загрузилось не полностью. Проверьте подключение к интернету и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>The file that arrived is not the one that was published, so it was deleted and nothing was installed.</source>
+        <translation>Полученный файл отличается от опубликованного, поэтому он удалён и ничего не установлено.</translation>
     </message>
     <message>
         <source>The browser did not open. The address of the download:

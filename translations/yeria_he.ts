@@ -4415,6 +4415,12 @@ Continue?</source>
         <translation>מסמנים מילים ומקלידים את הנכונות. Delete מוחק אותן. לחיצה בין אותיות והקלדה מוסיפה מילים.</translation>
     </message>
     <message>
+        <source>Windows did not let the update start. The file is here, and can be opened by hand:
+%1</source>
+        <translation>ווינדוס לא נתן לעדכון להתחיל. הקובץ נמצא כאן, ואפשר לפתוח אותו ביד:
+%1</translation>
+    </message>
+    <message>
         <source>&amp;File</source>
         <translation>&amp;קובץ</translation>
     </message>
@@ -8145,6 +8151,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>יריעה בתוך וורד</translation>
     </message>
     <message>
+        <source>Updating with one click</source>
+        <translation>עדכון בלחיצה אחת</translation>
+    </message>
+    <message>
+        <source>When a new version comes out, press "Update now": Yeria downloads it, installs it and opens again. No browser, and no blue window of Windows.</source>
+        <translation>כשיוצאת גרסה חדשה לוחצים "עדכון עכשיו": יריעה מורידה אותה, מתקינה ונפתחת שוב. בלי דפדפן ובלי החלון הכחול של ווינדוס.</translation>
+    </message>
+    <message>
         <source>Updating, step by step</source>
         <translation>עדכון, צעד אחר צעד</translation>
     </message>
@@ -8293,12 +8307,20 @@ Open them now? After checking them, save them as usual.</source>
         <translation>מה חדש בה</translation>
     </message>
     <message>
+        <source>Yeria downloads the update, closes, and opens again in the new version. If a document was not saved, it asks first.</source>
+        <translation>יריעה מורידה את העדכון, נסגרת ונפתחת שוב בגרסה החדשה. אם יש מסמך שלא נשמר, היא שואלת קודם.</translation>
+    </message>
+    <message>
         <source>The download opens in your browser. When it ends, close Yeria and open the file that was downloaded.</source>
         <translation>ההורדה נפתחת בדפדפן. כשהיא מסתיימת, סוגרים את יריעה ופותחים את הקובץ שירד.</translation>
     </message>
     <message>
         <source>If Windows shows a blue window: "More info", and then "Run anyway". (Yeria has no digital signature yet.)</source>
         <translation>אם ווינדוס מציג חלון כחול: לוחצים "מידע נוסף", ואז "הפעל בכל מקרה". (ליריעה אין עדיין חתימה דיגיטלית.)</translation>
+    </message>
+    <message>
+        <source>Downloading the update</source>
+        <translation>הורדת העדכון</translation>
     </message>
     <message>
         <source>Skip this version</source>
@@ -8311,6 +8333,30 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Download the update</source>
         <translation>להורדת העדכון</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>עדכון עכשיו</translation>
+    </message>
+    <message>
+        <source>Download in the browser</source>
+        <translation>הורדה בדפדפן</translation>
+    </message>
+    <message>
+        <source>There is no place for the update in the folder of temporary files.</source>
+        <translation>אין מקום לעדכון בתיקיית הקבצים הזמניים.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ביטול</translation>
+    </message>
+    <message>
+        <source>The update was not downloaded to its end. Check the internet connection and try again.</source>
+        <translation>העדכון לא ירד עד הסוף. בדקו את החיבור לאינטרנט ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>The file that arrived is not the one that was published, so it was deleted and nothing was installed.</source>
+        <translation>הקובץ שהגיע אינו הקובץ שפורסם, ולכן הוא נמחק ושום דבר לא הותקן.</translation>
     </message>
     <message>
         <source>The browser did not open. The address of the download:

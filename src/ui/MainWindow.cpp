@@ -573,11 +573,7 @@ void MainWindow::createToolBar() {
     connect(m_addWordAct, &QAction::triggered, this, &MainWindow::offerWordAddin);
     m_updateAct = act("download", tr("Update"));
     m_updateAct->setObjectName(QStringLiteral("toolbar.update"));
-    connect(m_updateAct, &QAction::triggered, this, [this] {
-        const Updater::Release r = Updater::known();
-        if (r.isValid()) showUpdate(this, r);
-        refreshUpdateButton();
-    });
+    connect(m_updateAct, &QAction::triggered, this, &MainWindow::offerUpdate);
     // (after Open, Save and Print: at the end of a full bar they would hide behind its arrow)
     QAction* before = tb->actions().value(tb->actions().indexOf(print) + 1);
     tb->insertAction(before, m_addWordAct);
@@ -611,6 +607,24 @@ void MainWindow::refreshAddWordButton() {
                              (test || (wordaddin::wordBitness() != 0 && !wordaddin::isInstalled())));
 }
 
+// What is new, and when the person wants it now: Yeria closes (asking about what was not saved), the setup program puts the
+// new version in its place without questions, and opens it.
+void MainWindow::offerUpdate() {
+    const Updater::Release r = Updater::known();
+    const QString setup = r.isValid() ? showUpdate(this, r) : QString();
+    refreshUpdateButton();
+    if (setup.isEmpty()) return;
+    const QString folder = QFileInfo(setup).absolutePath();
+    if (!close()) {  // (a document that was not saved: the person chose to go on with it)
+        QDir(folder).removeRecursively();
+        return;
+    }
+    // (/relaunch: tools/installer/yeria.iss)
+    if (!QProcess::startDetached(setup, {QStringLiteral("/SILENT"), QStringLiteral("/SP-"), QStringLiteral("/NORESTART"), QStringLiteral("/CLOSEAPPLICATIONS"), QStringLiteral("/relaunch=1")}, folder))
+        QMessageBox::warning(nullptr, tr("Check for updates"), tr("Windows did not let the update start. The file is here, and can be opened by hand:\n%1").arg(QDir::toNativeSeparators(setup)));
+    qApp->quit();
+}
+
 void MainWindow::refreshUpdateButton() {
     const Updater::Release r = Updater::known();
     m_updateAct->setVisible(r.isValid());
@@ -626,9 +640,7 @@ void MainWindow::checkForUpdates() {
         case Updater::Outcome::Newer: {
             Settings::instance().raw().remove("update/skipped");  // (asked for: also one that was skipped)
             refreshUpdateButton();
-            const Updater::Release r = Updater::known();
-            if (r.isValid()) showUpdate(this, r);
-            refreshUpdateButton();
+            offerUpdate();
             break;
         }
         case Updater::Outcome::UpToDate:

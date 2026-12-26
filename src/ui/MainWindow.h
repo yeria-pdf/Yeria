@@ -79,6 +79,7 @@ private:
     void createToolBar();
     void createWelcome();
     void refreshAddWordButton();
+    void offerUpdate();
     void refreshUpdateButton();
     void runOnPdf(const QString& title, const std::function<void(DocumentTab*)>& fn);
     void addTab(DocumentTab* tab);

@@ -18,7 +18,8 @@ public:
     static void showOnce(QWidget* parent, bool oldUser);
 };
 
-// "Version X is out": what is new in it, and the download. Returns true when the person chose to skip it.
-bool showUpdate(QWidget* parent, const Updater::Release& r);
+// "Version X is out": what is new in it, and the update. When the person wants it now, the setup file is downloaded here and
+// compared with what GitHub counted; its path is returned (empty: not now, or the browser downloads it). It is not started.
+QString showUpdate(QWidget* parent, const Updater::Release& r);
 
 }  // namespace yeria
