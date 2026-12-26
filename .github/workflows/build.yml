@@ -35,7 +35,8 @@ jobs:
           Rename-Item qpdf-12.4.3-msvc64 qpdf
 
       - name: Cache vcpkg binaries (Tesseract)
-        uses: actions/cache@v4
+        id: tesseract
+        uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/vcpkg-cache
           key: vcpkg-tesseract-x64-windows-static-md-v1
@@ -61,10 +62,24 @@ jobs:
             exit 1
           }
           New-Item -ItemType Directory tessdata | Out-Null
+          trap { Write-Output "::error title=download::$_"; exit 1 }
           foreach ($l in 'heb', 'eng') { Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://github.com/tesseract-ocr/tessdata_best/raw/main/$l.traineddata" -OutFile "tessdata\$l.traineddata" }
           Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata" -OutFile "tessdata\rus.traineddata"
-          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://gitlab.com/pninim.org/tessdata_heb_rashi/-/raw/main/tesseract_4.1.1/heb_rashi.traineddata" -OutFile "tessdata\heb_rashi.traineddata"
+          Copy-Item ..\resources\tessdata\heb_rashi.traineddata tessdata\
           Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 10 "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/LICENSE" -OutFile "tessdata\LICENSE"
+
+      - name: Keep the cache
+        if: steps.tesseract.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/vcpkg-cache
+          key: vcpkg-tesseract-x64-windows-static-md-v1
+
+      - name: Hebrew fonts (the tests write Hebrew pages; a server has none)
+        shell: pwsh
+        run: |
+          Add-WindowsCapability -Online -Name "Language.Fonts.Hebr~~~und-HEBR~0.0.1.0" | Out-String | Write-Output
+          Get-ChildItem C:\Windows\Fonts -Name | Select-String 'david|frank|miriam|gisha' | Write-Output
 
       - name: Build
         shell: cmd
@@ -76,14 +91,25 @@ jobs:
         run: |
           $env:PATH = "$PWD\dist\Yeria;$env:PATH"
           Copy-Item build\Release\yeria-selftest.exe dist\Yeria\
-          dist\Yeria\yeria-selftest.exe --sample test-output
+          dist\Yeria\yeria-selftest.exe --sample test-output *> selftest.log
+          $code = $LASTEXITCODE
+          Get-Content selftest.log
+          if ($code -ne 0) {
+            $said = (Get-Content selftest.log | Select-String '^\[FAIL|^FAILED' | Select-Object -First 60 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(260, $_.Line.Length)).Replace('%', '%25') }) -join '%0A'
+            $last = (Get-Content selftest.log -Tail 6 | ForEach-Object { $_.Replace('%', '%25') }) -join '%0A'
+            Write-Output "::error title=self test, exit $code::$said%0A--- the end%0A$last"
+            exit 1
+          }
 
       - name: Package
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
+          trap { Write-Output "::error title=package::$_"; exit 1 }
           Remove-Item dist\Yeria\yeria-selftest.exe
-          python tests\check_package.py dist\Yeria build\Release
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $said = python tests\check_package.py dist\Yeria build\Release 2>&1
+          $said
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=package::$(($said | Select-Object -Last 40) -join '%0A')"; exit 1 }
           Compress-Archive dist\Yeria\* dist\Yeria-portable-win64.zip
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           tools\installer\make_installer.ps1 -out dist

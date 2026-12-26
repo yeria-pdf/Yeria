@@ -28,7 +28,7 @@ curl -L -o tessdata\heb.traineddata https://github.com/tesseract-ocr/tessdata_be
 curl -L -o tessdata\eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
 curl -L -o tessdata\rus.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata
 # the letters of Rashi (Apache-2.0, the Pninim project)
-curl -L -o tessdata\heb_rashi.traineddata https://gitlab.com/pninim.org/tessdata_heb_rashi/-/raw/main/tesseract_4.1.1/heb_rashi.traineddata
+copy ..\resources\tessdata\heb_rashi.traineddata tessdata\
 ```
 `tesseract[core]` leaves out the optional curl/libarchive features: Yeria never lets the OCR engine
 touch the network. More languages: drop any `*.traineddata` into `tessdata` next to `yeria.exe`,
