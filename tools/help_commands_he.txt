@@ -1,0 +1,156 @@
+file.open|קובץ|פתיחה|Ctrl+O
+file.write|קובץ|כתיבת מסמך חדש|Ctrl+Alt+N
+file.new|קובץ|מסמך ריק|Ctrl+N
+file.fromImages|קובץ|PDF מתמונות|
+file.fromScanner|קובץ|PDF מסורק|
+file.fromClipboard|קובץ|PDF מהלוח|
+file.combine|קובץ|איחוד קבצים|
+file.continueWriting|קובץ|להמשיך לכתוב את המסמך הזה|
+file.save|קובץ|שמירה|Ctrl+S
+file.saveAs|קובץ|שמירה בשם|Ctrl+Shift+S
+file.saveCopy|קובץ|שמירת עותק|
+file.saveArchive|קובץ|שמירה כ-PDF/A (ארכיון)|
+file.reload|קובץ|טעינה מחדש מהדיסק|
+file.exportImages|קובץ|דפים כתמונות|
+file.exportText|קובץ|טקסט|
+file.exportHtml|קובץ|HTML|
+file.extractImages|קובץ|חילוץ כל התמונות|
+file.print|קובץ|הדפסה|Ctrl+P
+file.checkBeforeSending|קובץ|בדיקה לפני שליחה|
+file.mail|קובץ|שליחה בדוא"ל|
+file.properties|קובץ|מאפיינים|Ctrl+D
+file.close|קובץ|סגירה|Ctrl+W
+file.exit|קובץ|יציאה|Ctrl+Q
+edit.undo|עריכה|ביטול פעולה|Ctrl+Z
+edit.redo|עריכה|ביצוע חוזר|Ctrl+Y
+edit.selectAll|עריכה|בחירת הכול בדף|Ctrl+A
+edit.delete|עריכה|מחיקת הנבחר|
+edit.find|עריכה|חיפוש|Ctrl+F
+edit.findNext|עריכה|חיפוש הבא|F3
+edit.findPrevious|עריכה|חיפוש הקודם|Shift+F3
+edit.replace|עריכה|חיפוש והחלפה|Ctrl+H
+edit.findInFolder|עריכה|חיפוש בתיקייה|Ctrl+Shift+F
+edit.bookmark|עריכה|הוספת סימנייה|Ctrl+B
+tool.editText|עריכה|עריכת טקסט|Ctrl+Shift+E
+edit.formatPainter|עריכה|מברשת עיצוב|Ctrl+Shift+C
+tool.editObjects|עריכה|עריכת אובייקטים (הזזה/מחיקה)|
+tool.snapshot|עריכה|צילום אזור|
+tool.whiteout|עריכה|מחק (טיפקס)|
+edit.shortcuts|עריכה|קיצורי מקשים|
+edit.preferences|עריכה|הגדרות|Ctrl+,
+tool.hand|עריכה|יד|H
+tool.select|עריכה|בחירת טקסט|V
+view.zoomIn|תצוגה|התקרבות|Ctrl++
+view.zoomOut|תצוגה|התרחקות|Ctrl+-
+view.fitPage|תצוגה|התאמה לדף|Ctrl+0
+view.actualSize|תצוגה|גודל אמיתי|Ctrl+1
+view.fitWidth|תצוגה|התאמה לרוחב|Ctrl+2
+view.continuous|תצוגה|רציף|Ctrl+3
+view.facing|תצוגה|שני דפים (ספר)|Ctrl+4
+view.bookRight|תצוגה|ספר עברי (כריכה בצד ימין)|
+view.bookLeft|תצוגה|ספר לועזי (כריכה בצד שמאל)|
+view.bookCover|תצוגה|עמוד ראשון לבד (כריכה)|
+view.switchLayout|תצוגה|מעבר בין תצוגות העמודים|F8
+view.sidebar|תצוגה|סרגל צד|F4
+view.fullScreen|תצוגה|מסך מלא|F11
+view.reading|תצוגה|תצוגת קריאה (טקסט גדול)|Ctrl+Shift+R
+view.readAloud|תצוגה|הקראה|Ctrl+Shift+Space
+view.theme|תצוגה|ערכת נושא|
+view.previousPage|תצוגה|הדף הקודם|Ctrl+PgUp
+view.nextPage|תצוגה|הדף הבא|Ctrl+PgDown
+pages.rotateRight|דפים|סיבוב ימינה|Ctrl+Shift++
+pages.rotateLeft|דפים|סיבוב שמאלה|Ctrl+Shift+-
+pages.rotate|דפים|סיבוב דפים|
+pages.insertBlank|דפים|הוספת דף ריק|
+pages.insertFile|דפים|הוספה מקובץ|
+pages.extract|דפים|חילוץ דפים|
+pages.delete|דפים|מחיקת דפים|
+pages.split|דפים|פיצול מסמך|
+pages.reverse|דפים|היפוך סדר הדפים|
+tool.crop|דפים|חיתוך|
+pages.perSheet|דפים|דפים לגיליון|
+pages.booklet|דפים|חוברת (לקיפול)|
+pages.headerFooter|דפים|כותרות ומספרי עמודים|
+pages.bates|דפים|מספור בייטס|
+pages.watermark|דפים|סימן מים|
+pages.flatten|דפים|שיטוח טפסים והערות|
+comment.proofread|הערות|הגהה|F7
+tool.replaceText|הערות|החלפת טקסט|
+tool.insertText|הערות|הוספת טקסט|
+tool.strikeout|הערות|מחיקה (קו על המילים)|
+tool.commentText|הערות|הערה על טקסט|
+tool.highlight|הערות|הדגשה|Ctrl+Shift+H
+tool.underline|הערות|קו תחתון|
+tool.note|הערות|פתק|Ctrl+Shift+N
+tool.textBox|הערות|הוספת טקסט|Ctrl+Shift+T
+tool.ink|הערות|ציור|Ctrl+Shift+D
+tool.rectangle|הערות|מלבן|
+tool.ellipse|הערות|אליפסה|
+tool.line|הערות|קו|
+tool.arrow|הערות|חץ|
+tool.image|הערות|הוספת תמונה|
+comment.mySignature|הערות|החתימה שלי|Ctrl+Shift+G
+comment.stamp|הערות|חותמת|
+comment.list|הערות|רשימת ההערות|
+comment.next|הערות|ההערה הבאה|F9
+comment.previous|הערות|ההערה הקודמת|Shift+F9
+forms.myDetails|טפסים|מילוי הפרטים שלי|
+forms.prepare|טפסים|הכנת טופס אוטומטית|
+tool.formField|טפסים|הוספת שדה טופס|
+convert.toWord|המרה|המרה לוורד|
+convert.toExcel|המרה|טבלאות מ-PDF ל-Excel (.xlsx)|
+convert.toMarkdown|המרה|המרה ל-Markdown|
+convert.fromOffice|המרה|יצירת PDF מקובץ וורד, אקסל או פאוורפוינט|
+convert.filesToMarkdown|המרה|המרת קובצי וורד, אקסל, פאוורפוינט או PDF ל-Markdown|
+protect.password|הגנה|הגנה בסיסמה|
+protect.removeSecurity|הגנה|הסרת אבטחה|
+tool.redact|הגנה|השחרה לצמיתות|
+protect.findAndRedact|הגנה|חיפוש והשחרה|
+protect.applyRedactions|הגנה|החלת השחרות|
+protect.sanitize|הגנה|ניקוי המסמך|
+protect.sign|הגנה|חתימה על המסמך|
+protect.signInvisibly|הגנה|חתימה בלתי נראית|
+protect.verify|הגנה|אימות חתימות|
+protect.idsFolder|הגנה|תיקיית המזהים הדיגיטליים שלי|
+tools.accessibility|כלים|בדיקת נגישות|
+tools.compare|כלים|השוואת שתי גרסאות|
+tools.ocr|כלים|זיהוי טקסט (OCR)|Ctrl+Shift+O
+tools.compress|כלים|הקטנת גודל הקובץ|
+tools.batch|כלים|עבודה על הרבה קבצים בבת אחת|
+tools.translate|כלים|תרגום המסמך|
+tools.ai|כלים|עוזר בינה מלאכותית (מקומי)|
+tools.wordAddin|כלים|התקנת התוסף לוורד|
+tools.connectAi|כלים|חיבור תוכנות AI ‏(Claude,‏ Gemini,‏ Cursor)|
+help.guide|עזרה|מדריך|F1
+help.whatsNew|עזרה|מה חדש|
+help.updates|עזרה|בדיקת עדכונים|
+help.report|עזרה|דיווח על בעיה|
+help.about|עזרה|אודות יריעה|
+write|write|שמירת PDF|Ctrl+S
+write|write|שמירה בשם אחר...|Ctrl+Shift+S
+write|write|איך זה יודפס|Ctrl+Alt+P
+write|write|פתיחה כ-PDF|Ctrl+P
+write|write|הערת שוליים...|Ctrl+Alt+F
+write|write|קישור...|Ctrl+K
+write|write|מספר של סעיף...|Ctrl+Alt+R
+write|write|עמוד חדש|Ctrl+Return
+write|write|חיפוש|Ctrl+F
+write|write|חיפוש הבא|F3
+write|write|בדיקה|F7
+write|write|להקטין את התצוגה|Ctrl+-
+write|write|להגדיל את התצוגה|Ctrl++
+write|write|ביטול פעולה|Ctrl+Z
+write|write|ביצוע חוזר|Ctrl+Y
+write|write|כותרת גדולה|Ctrl+Alt+1
+write|write|כותרת בינונית|Ctrl+Alt+2
+write|write|כותרת קטנה|Ctrl+Alt+3
+write|write|טקסט רגיל|Ctrl+Alt+0
+write|write|מודגש|Ctrl+B
+write|write|נטוי|Ctrl+I
+write|write|קו תחתון|Ctrl+U
+write|write|ביטול העיצוב|Ctrl+Space
+write|write|רשימה|Ctrl+Shift+L
+write|write|לימין|Ctrl+R
+write|write|לאמצע|Ctrl+E
+write|write|לשמאל|Ctrl+L
+write|write|לשני הצדדים|Ctrl+J

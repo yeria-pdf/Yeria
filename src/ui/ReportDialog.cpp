@@ -1,9 +1,12 @@
 #include "ui/ReportDialog.h"
 
+#include "app/Project.h"
 #include "app/SendMail.h"
 #include "app/Settings.h"
 #include "core/PdfDocument.h"
 
+#include <QUrl>
+#include <QDesktopServices>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDateTime>
@@ -65,10 +68,12 @@ ReportDialog::ReportDialog(PdfDocument* doc, QWidget* parent) : QDialog(parent),
     m_attach = new QCheckBox(tr("Attach the open document (only if it may be shared)"), this);
     m_attach->setEnabled(m_doc != nullptr);
     lay->addWidget(m_attach);
-    auto* note = new QLabel(tr("An e-mail message is prepared; you choose who to send it to (whoever gave you Yeria) and send it yourself."), this);
+    auto* note = new QLabel(tr("On the project's page: needs a free GitHub account, and everybody sees what is written there. By e-mail: a message is prepared; you choose who to send it to and send it yourself."), this);
     note->setWordWrap(true);
     lay->addWidget(note);
     auto* bb = new QDialogButtonBox(this);
+    QPushButton* page = bb->addButton(tr("Write on the project's page"), QDialogButtonBox::ActionRole);
+    connect(page, &QPushButton::clicked, this, &ReportDialog::openPage);
     QPushButton* make = bb->addButton(tr("Prepare the e-mail"), QDialogButtonBox::AcceptRole);
     make->setDefault(true);
     bb->addButton(tr("Cancel"), QDialogButtonBox::RejectRole);
@@ -77,6 +82,19 @@ ReportDialog::ReportDialog(PdfDocument* doc, QWidget* parent) : QDialog(parent),
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     resize(560, 520);
     m_what->setFocus();
+}
+
+void ReportDialog::openPage() {
+    if (m_what->toPlainText().trimmed().isEmpty()) {
+        QMessageBox::information(this, windowTitle(), tr("Write a few words about what happened."));
+        m_what->setFocus();
+        return;
+    }
+    // (.github/ISSUE_TEMPLATE/bug.yml: the names of its boxes. The browser opens the form; the person looks at it and sends it.)
+    QUrl u(QStringLiteral(YERIA_PROJECT_URL "/issues/new"));
+    auto item = [](const char* name, const QString& value) { return QByteArray(name) + '=' + QUrl::toPercentEncoding(value); };
+    u.setQuery(QString::fromLatin1(item("template", QStringLiteral("bug.yml")) + '&' + item("what", m_what->toPlainText().trimmed().left(3000)) + '&' + item("details", m_details->toPlainText().left(1500))), QUrl::StrictMode);
+    if (QDesktopServices::openUrl(u)) accept();
 }
 
 void ReportDialog::createMail() {

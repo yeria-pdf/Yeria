@@ -1,0 +1,19 @@
+name: בקשה לתוספת / Feature request
+description: משהו שחסר, או שאפשר לעשות טוב יותר
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: מה הייתם רוצים שיריעה תעשה?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: בשביל מה זה ישמש אתכם?
+      description: "למשל: אני ממלאת כל חודש חמישים טפסים, ובכל אחד צריך להוסיף תאריך."
+  - type: textarea
+    id: now
+    attributes:
+      label: איך אתם עושים את זה היום?

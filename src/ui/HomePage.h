@@ -13,6 +13,7 @@
 class QGridLayout;
 class QLabel;
 class QListWidget;
+class QPushButton;
 class QToolButton;
 class QVBoxLayout;
 
@@ -58,6 +59,7 @@ public:
 signals:
     void openRecent(const QString& path);
     void scaleRequested(int percent);
+    void guideRequested();
 
 protected:
     void showEvent(QShowEvent* e) override;
@@ -80,6 +82,7 @@ private:
     bool m_sideMode = false;
     QLabel* m_hint;
     QLabel *m_title, *m_question, *m_recentTitle, *m_sizeLabel, *m_sizeValue, *m_logo;
+    QPushButton* m_guide = nullptr;  // "Guide", beside the display size
     QToolButton *m_smaller, *m_larger;
     int m_scale = 100;
     int m_columns = 0;

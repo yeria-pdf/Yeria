@@ -52,3 +52,5 @@ python tools\fill_ts.py     # fills he/ru from tools\i18n_he.py / i18n_ru.py and
 - `src/ui` — Qt Widgets user interface.
 - `src/cli` — `yeria-cli` (command line + MCP server).
 - `translations` — Qt Linguist files.
+
+The guide (`resources/help/*.md`) is shown in the program and on the site. After changing it: `python tools/make_help.py`.

@@ -4119,6 +4119,33 @@ Continue?</source>
     </message>
 </context>
 <context>
+    <name>yeria::HelpWindow</name>
+    <message>
+        <source>Guide</source>
+        <translation>מדריך</translation>
+    </message>
+    <message>
+        <source>Search the guide: sign, scan, password...</source>
+        <translation>חיפוש במדריך: חתימה, סריקה, סיסמה...</translation>
+    </message>
+    <message>
+        <source>Search the guide</source>
+        <translation>חיפוש במדריך</translation>
+    </message>
+    <message>
+        <source>Subjects</source>
+        <translation>נושאים</translation>
+    </message>
+    <message>
+        <source>The guide</source>
+        <translation>המדריך</translation>
+    </message>
+    <message>
+        <source>Nothing was found. Try another word, or fewer letters of it.</source>
+        <translation>לא נמצא כלום. נסו מילה אחרת, או רק חלק ממנה.</translation>
+    </message>
+</context>
+<context>
     <name>yeria::HomePage</name>
     <message>
         <source>Yeria</source>
@@ -4143,6 +4170,14 @@ Continue?</source>
     <message>
         <source>Larger display</source>
         <translation>הגדלת התצוגה</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>מדריך</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, the keyboard shortcuts, questions and answers</source>
+        <translation>איך עושים דברים ביריעה, קיצורי מקלדת, שאלות ותשובות</translation>
     </message>
     <message>
         <source>What would you like to do?</source>
@@ -4755,6 +4790,14 @@ Continue?</source>
     <message>
         <source>&amp;Help</source>
         <translation>ע&amp;זרה</translation>
+    </message>
+    <message>
+        <source>&amp;Guide</source>
+        <translation>&amp;מדריך</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, the keyboard shortcuts, questions and answers</source>
+        <translation>איך עושים דברים ביריעה, קיצורי מקלדת, שאלות ותשובות</translation>
     </message>
     <message>
         <source>About Yeria</source>
@@ -6998,8 +7041,12 @@ Open them now? After checking them, save them as usual.</source>
         <translation>צירוף המסמך הפתוח (רק אם מותר לשתף אותו)</translation>
     </message>
     <message>
-        <source>An e-mail message is prepared; you choose who to send it to (whoever gave you Yeria) and send it yourself.</source>
-        <translation>תיפתח הודעת דוא"ל מוכנה; אתם בוחרים למי לשלוח (למי שנתן לכם את יריעה) ושולחים בעצמכם.</translation>
+        <source>On the project's page: needs a free GitHub account, and everybody sees what is written there. By e-mail: a message is prepared; you choose who to send it to and send it yourself.</source>
+        <translation>בעמוד הפרויקט: צריך חשבון חינמי ב-GitHub, ומה שכתוב שם גלוי לכולם. במייל: מוכנה הודעה, ואתם בוחרים למי לשלוח אותה ושולחים.</translation>
+    </message>
+    <message>
+        <source>Write on the project's page</source>
+        <translation>לכתוב בעמוד הפרויקט</translation>
     </message>
     <message>
         <source>Prepare the e-mail</source>
@@ -8149,6 +8196,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>יריעה בתוך וורד</translation>
+    </message>
+    <message>
+        <source>A guide</source>
+        <translation>מדריך</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, all the keyboard shortcuts, and questions and answers: F1, Help &gt; Guide, or the button on the opening screen. With a search.</source>
+        <translation>איך עושים כל דבר ביריעה, כל קיצורי המקלדת, ושאלות ותשובות: F1, עזרה &gt; מדריך, או הכפתור במסך הפתיחה. אפשר גם לחפש בו.</translation>
+    </message>
+    <message>
+        <source>Reports go to the right place</source>
+        <translation>הדיווחים מגיעים למקום הנכון</translation>
+    </message>
+    <message>
+        <source>Help &gt; Report a problem can open the form on the project's page, already filled in.</source>
+        <translation>עזרה &gt; דיווח על בעיה יכול לפתוח את הטופס בעמוד הפרויקט, כשהוא כבר מלא.</translation>
     </message>
     <message>
         <source>Updating with one click</source>

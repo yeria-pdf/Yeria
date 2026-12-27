@@ -1,0 +1,54 @@
+/* The site of Yeria: large letters, dark or light as the computer is, from the right */
+:root { color-scheme: light dark; --ink: #17202b; --soft: #4a5868; --page: #fbfaf7; --card: #ffffff; --line: #d9dee5; --main: #1f4e9e; --on: #ffffff; --star: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root { --ink: #eef2f7; --soft: #b9c4d1; --page: #14181e; --card: #1d232b; --line: #38424e; --main: #8db4f5; --on: #10151c; --star: #f2c14e; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1.25rem/1.65 "Segoe UI", Arial, sans-serif; }
+a { color: var(--main); }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--main); outline-offset: 4px; border-radius: .3rem; }
+main, footer, nav.top { max-width: 62rem; margin-inline: auto; padding: 1.5rem 1.25rem; }
+nav.top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+nav.top a { text-decoration: none; }
+nav.top a:hover { text-decoration: underline; }
+nav.top a[aria-current] { color: var(--ink); font-weight: 600; }
+nav.top .brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; color: var(--ink); margin-inline-end: auto; }
+header { text-align: center; padding-block: 2rem 1rem; }
+h1 { font-size: 2.6rem; line-height: 1.2; margin: .5rem 0; }
+header h1 { font-size: 3rem; }
+h2 { font-size: 1.7rem; line-height: 1.3; margin: 2.75rem 0 .5rem; }
+h3 { font-size: 1.35rem; margin: 1.75rem 0 .25rem; }
+.lead { font-size: 1.4rem; color: var(--soft); }
+header .lead { margin: 0 auto 1.75rem; max-width: 42rem; }
+.get { display: inline-block; background: var(--main); color: var(--on); font-size: 1.5rem; font-weight: 600; text-decoration: none; padding: .9rem 2.2rem; border-radius: .6rem; }
+.get:hover { text-decoration: underline; }
+.small { color: var(--soft); font-size: 1.1rem; }
+img.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .6rem; margin-block: 1.5rem; }
+.note { background: var(--card); border: 1px solid var(--line); border-inline-start: .35rem solid var(--main); border-radius: .5rem; padding: 1rem 1.25rem; }
+.note p { margin: .25rem 0; }
+li { margin-block: .4rem; }
+kbd { display: inline-block; font: 1em/1.3 Consolas, "Courier New", monospace; background: var(--card); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .3rem; padding: .05em .4em; white-space: nowrap; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; margin-block: .6rem; padding: .3rem 1.1rem; }
+summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
+details p { margin-top: .25rem; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.actions a { display: block; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1.1rem 1.25rem; text-decoration: none; color: var(--ink); }
+.actions a:hover { border-color: var(--main); }
+.actions strong { display: flex; align-items: center; gap: .5rem; color: var(--main); font-size: 1.3rem; }
+.actions svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.actions .star svg { color: var(--star); }
+.actions span { display: block; color: var(--soft); font-size: 1.1rem; margin-top: .3rem; }
+footer { border-top: 1px solid var(--line); margin-top: 3rem; color: var(--soft); font-size: 1.1rem; }
+/* the guide */
+main.guide { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+aside { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; font-size: 1.1rem; }
+aside h2 { font-size: 1.2rem; margin: 0 0 .25rem; }
+aside ol { list-style: none; margin: 0; padding: 0; }
+aside a { display: block; padding: .15rem 0; text-decoration: none; }
+aside a:hover { text-decoration: underline; }
+article h1 { margin-top: 0; }
+.keys ul { list-style: none; padding: 0; }
+.keys li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.keys li strong { font-weight: 400; }
+@media (max-width: 52rem) { main.guide { display: block; } aside { position: static; max-height: none; border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; margin-bottom: 2rem; } h1, header h1 { font-size: 2.3rem; } }
+.k { white-space: nowrap; }

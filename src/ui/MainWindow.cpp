@@ -27,6 +27,7 @@
 #include "ui/FolderSearchDialog.h"
 #include "ui/CommentsPanel.h"
 #include "ui/DocumentTab.h"
+#include "ui/HelpWindow.h"
 #include "ui/HomePage.h"
 #include "ui/PreferencesDialog.h"
 #include "ui/ShortcutsDialog.h"
@@ -1117,6 +1118,11 @@ void MainWindow::createMenus() {
     connect(news, &QAction::triggered, this, [this] { WhatsNewDialog({}, true, this).exec(); });
     QAction* updates = act("download", tr("Check for &updates..."));
     connect(updates, &QAction::triggered, this, &MainWindow::checkForUpdates);
+    QAction* guide = act("help", tr("&Guide"), QKeySequence(Qt::Key_F1));
+    guide->setToolTip(tr("How to do things in Yeria, the keyboard shortcuts, questions and answers"));
+    connect(guide, &QAction::triggered, this, [this] { HelpWindow::open(this); });
+    help->addAction(guide);
+    help->addSeparator();
     help->addActions({news, updates});
     help->addSeparator();
     help->addAction(report);
@@ -1149,7 +1155,7 @@ void MainWindow::createMenus() {
         {dec, "protect.removeSecurity"}, {findRedact, "protect.findAndRedact"}, {applyRedact, "protect.applyRedactions"}, {san, "protect.sanitize"},
         {signVis, "protect.sign"}, {signInv, "protect.signInvisibly"}, {verify, "protect.verify"}, {ids, "protect.idsFolder"},
         {accessAct, "tools.accessibility"}, {compareAct, "tools.compare"}, {ocr, "tools.ocr"}, {comp, "tools.compress"}, {batch, "tools.batch"},
-        {translateAct, "tools.translate"}, {ai, "tools.ai"}, {addin, "tools.wordAddin"}, {mcp, "tools.connectAi"}, {news, "help.whatsNew"},
+        {translateAct, "tools.translate"}, {ai, "tools.ai"}, {addin, "tools.wordAddin"}, {mcp, "tools.connectAi"}, {guide, "help.guide"}, {news, "help.whatsNew"},
         {updates, "help.updates"}, {report, "help.report"}, {about, "help.about"},
     })
         a->setObjectName(QLatin1String(id));
@@ -1245,6 +1251,7 @@ void MainWindow::createWelcome() {
     m_home->setScale(Settings::instance().uiScale());
     connect(m_home, &HomePage::openRecent, this, [this](const QString& f) { openFiles({f}); });
     connect(m_home, &HomePage::scaleRequested, this, &MainWindow::setUiScale);
+    connect(m_home, &HomePage::guideRequested, this, [this] { HelpWindow::open(this); });
     updateRecentMenu();
 }
 

@@ -41,6 +41,13 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.4"),
+         {
+             {"help", WhatsNewDialog::tr("A guide"),
+              WhatsNewDialog::tr("How to do things in Yeria, all the keyboard shortcuts, and questions and answers: F1, Help > Guide, or the button on the opening screen. With a search.")},
+             {"alert-triangle", WhatsNewDialog::tr("Reports go to the right place"),
+              WhatsNewDialog::tr("Help > Report a problem can open the form on the project's page, already filled in.")},
+         }},
         {QStringLiteral("0.2.3"),
          {
              {"download", WhatsNewDialog::tr("Updating with one click"),

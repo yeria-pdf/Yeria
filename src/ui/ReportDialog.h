@@ -20,6 +20,7 @@ public:
 
 private:
     void createMail();
+    void openPage();  // the form on the project's page, filled in
     PdfDocument* m_doc;
     QPlainTextEdit* m_what;
     QPlainTextEdit* m_details;

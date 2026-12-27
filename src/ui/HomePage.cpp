@@ -4,6 +4,7 @@
 #include "app/Icons.h"
 #include "ui/Themes.h"
 
+#include <QPushButton>
 #include <QtGui/private/qhighdpiscaling_p.h>
 #include <qpa/qplatformwindow.h>
 #include <qpa/qwindowsysteminterface.h>
@@ -247,6 +248,12 @@ HomePage::HomePage(QWidget* parent) : QWidget(parent) {
     m_larger->setAccessibleName(tr("Larger display"));
     m_sizeLabel->setBuddy(m_larger);
     for (QToolButton* b : {m_smaller, m_larger}) b->setFocusPolicy(Qt::StrongFocus);
+    m_guide = new QPushButton(Icons::get("help"), tr("Guide"), m_column);
+    m_guide->setToolTip(tr("How to do things in Yeria, the keyboard shortcuts, questions and answers"));
+    m_guide->setAutoDefault(false);
+    connect(m_guide, &QPushButton::clicked, this, &HomePage::guideRequested);
+    top->addWidget(m_guide);
+    top->addSpacing(18);
     top->addWidget(m_sizeLabel);
     top->addWidget(m_smaller);
     top->addWidget(m_sizeValue);

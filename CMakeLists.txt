@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Yeria VERSION 0.2.3 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
+project(Yeria VERSION 0.2.4 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -96,7 +96,7 @@ add_library(yeria_core STATIC
     src/core/Translate.cpp
 )
 target_include_directories(yeria_core PUBLIC src)
-qt_add_resources(yeria_core "niqqud" PREFIX "/" BASE resources FILES resources/niqqud.dat resources/niqqud-near.dat resources/fonts/YeriaRashi-Regular.ttf resources/fonts/YeriaRashi-Bold.ttf)  # (words with vowel signs: tools/niqqud)
+qt_add_resources(yeria_core "niqqud" PREFIX "/" BASE resources FILES resources/niqqud.dat resources/niqqud-near.dat resources/fonts/YeriaRashi-Regular.ttf resources/fonts/YeriaRashi-Bold.ttf resources/help/he.md resources/help/en.md resources/help/ru.md)  # (words with vowel signs: tools/niqqud)
 target_link_libraries(yeria_core PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent Qt6::Network pdfium qpdf
     Qt6::CorePrivate
     crypt32 ncrypt bcrypt cryptui windowsapp ole32 oleaut32)
@@ -128,6 +128,7 @@ qt_add_executable(yeria WIN32
     src/app/Updater.cpp
     src/ui/ShortcutsDialog.cpp
     src/ui/WhatsNew.cpp
+    src/ui/HelpWindow.cpp
     src/ui/WriterWindow.cpp
     src/ui/WritingPage.cpp
     src/ui/SendCheckDialog.cpp

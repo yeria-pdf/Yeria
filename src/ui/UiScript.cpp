@@ -1,7 +1,10 @@
 ﻿#include "ui/UiScript.h"
 
+#include "app/Shortcuts.h"
+
 #include "core/PdfDocument.h"
 #include "ui/DocumentTab.h"
+#include "ui/HelpWindow.h"
 #include "ui/MainWindow.h"
 #include "ui/PdfView.h"
 #include "ui/Themes.h"
@@ -385,7 +388,7 @@ private:
             m_at = int(m_lines.size());
             return 0;
         }
-        static const QStringList anywhere{"action", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse", "hand", "files"};  // (the home page too)
+        static const QStringList anywhere{"action", "keylist", "guide", "guidefind", "shot", "answer", "title", "pick", "shotwin", "resize", "wait", "keys", "hebkeys", "focus", "window", "set", "hit", "push", "tab", "theme", "popup", "choose", "mouse", "hand", "files"};  // (the home page too)
         const bool overWindow = QApplication::activeModalWidget() && (cmd == QLatin1String("type") || cmd == QLatin1String("press"));
         if (!view() && !anywhere.contains(cmd) && !overWindow) {
             say(QStringLiteral("  no document"));
@@ -474,6 +477,7 @@ private:
         }
         if (cmd == QLatin1String("shotwin")) {  // the window open over the program
             if (QWidget* modal = QApplication::activeModalWidget()) modal->grab().save(arg);
+            else if (auto* g = m_w->findChild<HelpWindow*>(); g && g->isVisible()) g->grab().save(arg);
             else say(QStringLiteral("  no window is open"));
             return 0;
         }
@@ -610,6 +614,26 @@ private:
                 mouse(QEvent::MouseButtonRelease, at, Qt::NoModifier);
             });
             return 600;
+        }
+        if (cmd == QLatin1String("guide")) {  // names in the guide that no command has
+            QStringList unknown;
+            const QString words = HelpWindow::guide(arg, &unknown);
+            say(QStringLiteral("  [guide %1: %2 letters, unknown: %3]").arg(arg).arg(words.size()).arg(unknown.join(' ')));
+            return 0;
+        }
+        if (cmd == QLatin1String("guidefind")) {  // words in the box of the guide's search
+            if (auto* g = m_w->findChild<HelpWindow*>()) g->findChild<QLineEdit*>()->setText(arg);
+            return 300;
+        }
+        if (cmd == QLatin1String("keylist")) {  // all the commands and their usual keys, for the guide (tools/make_help.py)
+            QFile f(arg);
+            if (!f.open(QIODevice::WriteOnly)) return 0;
+            for (const Shortcuts::Entry& e : Shortcuts::instance().entries())
+                f.write((e.id + '|' + QString(e.group).remove('&') + '|' + QString(e.name).remove('&') + '|' + e.usual.toString(QKeySequence::PortableText) + QChar(10)).toUtf8());
+            for (auto* w : m_w->findChildren<WriterWindow*>())
+                for (const QAction* a : w->findChildren<QAction*>())
+                    if (!a->shortcut().isEmpty() && !a->text().isEmpty()) f.write((QStringLiteral("write|write|") + QString(a->text()).remove('&') + '|' + a->shortcut().toString(QKeySequence::PortableText) + QChar(10)).toUtf8());
+            return 0;
         }
         if (cmd == QLatin1String("shot")) {
             m_w->grab().save(arg);

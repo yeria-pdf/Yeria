@@ -4158,6 +4158,33 @@ Continue?</source>
     </message>
 </context>
 <context>
+    <name>yeria::HelpWindow</name>
+    <message>
+        <source>Guide</source>
+        <translation>Руководство</translation>
+    </message>
+    <message>
+        <source>Search the guide: sign, scan, password...</source>
+        <translation>Поиск в руководстве: подпись, скан, пароль...</translation>
+    </message>
+    <message>
+        <source>Search the guide</source>
+        <translation>Поиск в руководстве</translation>
+    </message>
+    <message>
+        <source>Subjects</source>
+        <translation>Темы</translation>
+    </message>
+    <message>
+        <source>The guide</source>
+        <translation>Руководство</translation>
+    </message>
+    <message>
+        <source>Nothing was found. Try another word, or fewer letters of it.</source>
+        <translation>Ничего не найдено. Попробуйте другое слово или только его часть.</translation>
+    </message>
+</context>
+<context>
     <name>yeria::HomePage</name>
     <message>
         <source>Yeria</source>
@@ -4182,6 +4209,14 @@ Continue?</source>
     <message>
         <source>Larger display</source>
         <translation>Увеличить интерфейс</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Руководство</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, the keyboard shortcuts, questions and answers</source>
+        <translation>Как работать в Yeria, сочетания клавиш, вопросы и ответы</translation>
     </message>
     <message>
         <source>What would you like to do?</source>
@@ -4794,6 +4829,14 @@ Continue?</source>
     <message>
         <source>&amp;Help</source>
         <translation>&amp;Справка</translation>
+    </message>
+    <message>
+        <source>&amp;Guide</source>
+        <translation>&amp;Руководство</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, the keyboard shortcuts, questions and answers</source>
+        <translation>Как работать в Yeria, сочетания клавиш, вопросы и ответы</translation>
     </message>
     <message>
         <source>About Yeria</source>
@@ -7044,8 +7087,12 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Приложить открытый документ (только если им можно поделиться)</translation>
     </message>
     <message>
-        <source>An e-mail message is prepared; you choose who to send it to (whoever gave you Yeria) and send it yourself.</source>
-        <translation>Будет подготовлено письмо; вы сами выбираете получателя (того, кто дал вам Yeria) и отправляете его.</translation>
+        <source>On the project's page: needs a free GitHub account, and everybody sees what is written there. By e-mail: a message is prepared; you choose who to send it to and send it yourself.</source>
+        <translation>На странице проекта: нужна бесплатная учётная запись GitHub, и написанное там видят все. По почте: готовится письмо, вы сами выбираете получателя и отправляете его.</translation>
+    </message>
+    <message>
+        <source>Write on the project's page</source>
+        <translation>Написать на странице проекта</translation>
     </message>
     <message>
         <source>Prepare the e-mail</source>
@@ -8198,6 +8245,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>Yeria внутри Word</translation>
+    </message>
+    <message>
+        <source>A guide</source>
+        <translation>Руководство</translation>
+    </message>
+    <message>
+        <source>How to do things in Yeria, all the keyboard shortcuts, and questions and answers: F1, Help &gt; Guide, or the button on the opening screen. With a search.</source>
+        <translation>Как всё делать в Yeria, все сочетания клавиш, вопросы и ответы: F1, Справка &gt; Руководство или кнопка на начальном экране. Есть поиск.</translation>
+    </message>
+    <message>
+        <source>Reports go to the right place</source>
+        <translation>Отчёты попадают куда нужно</translation>
+    </message>
+    <message>
+        <source>Help &gt; Report a problem can open the form on the project's page, already filled in.</source>
+        <translation>Справка &gt; Сообщить о проблеме может открыть уже заполненную форму на странице проекта.</translation>
     </message>
     <message>
         <source>Updating with one click</source>
