@@ -1,29 +1,30 @@
 name: תקלה / Bug
 description: משהו לא עובד כמו שצריך
+title: "תקלה: "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        תודה שאתם מדווחים. **מה שכותבים כאן גלוי לכולם, אז אל תצרפו מסמכים פרטיים.**
+        תודה שאתם מדווחים. **מה שכותבים כאן גלוי לכולם, אז אל תצרפו מסמכים פרטיים.‏**
   - type: textarea
     id: what
     attributes:
-      label: מה עשיתם, ומה קרה?
-      description: "ככל שיש יותר פרטים, קל יותר לתקן. למשל: לחצתי פעמיים על מילה, תיקנתי אותה, והשורה נעלמה."
+      label: מה עשיתם, ומה קרה?‏
+      description: "ככל שיש יותר פרטים, קל יותר לתקן. למשל: לחצתי פעמיים על מילה, תיקנתי אותה, והשורה נעלמה.‏"
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: מה ציפיתם שיקרה?
+      label: מה ציפיתם שיקרה?‏
   - type: textarea
     id: pictures
     attributes:
       label: צילום מסך
-      description: "גוררים לכאן תמונה. בודקים קודם שאין בה פרטים אישיים."
+      description: "גוררים לכאן תמונה. בודקים קודם שאין בה פרטים אישיים.‏"
   - type: textarea
     id: details
     attributes:
       label: פרטים טכניים
-      description: "ביריעה: עזרה, דיווח על בעיה. הפרטים מופיעים שם, ואפשר להעתיק אותם. לפחות מספר הגרסה."
+      description: "ביריעה: עזרה, דיווח על בעיה. הפרטים מופיעים שם, ואפשר להעתיק אותם. לפחות מספר הגרסה.‏"
