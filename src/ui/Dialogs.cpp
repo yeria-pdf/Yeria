@@ -1,3 +1,4 @@
+#include "ui/TextDirection.h"
 #include "ui/Dialogs.h"
 #include "ui/WhatsNew.h"
 #include "app/Project.h"
@@ -648,6 +649,7 @@ TextBoxDialog::TextBoxDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle(tr("Add text"));
     auto* lay = new QVBoxLayout(this);
     m_text = new QPlainTextEdit(this);
+    inDirection(m_text);
     m_text->setPlaceholderText(tr("Type text in any language..."));
     lay->addWidget(m_text, 1);
     auto* f = new QFormLayout;
@@ -1060,6 +1062,7 @@ FieldDialog::FieldDialog(qpdftools::FieldKind kind, const QStringList& existing,
     m_value = new QLineEdit(this);
     m_form->addRow(tr("Default value:"), m_value);
     m_options = new QPlainTextEdit(this);
+    inDirection(m_options);
     m_options->setPlaceholderText(tr("One item per line"));
     m_options->setFixedHeight(fontMetrics().lineSpacing() * 5 + 12);
     m_form->addRow(tr("Items:"), m_options);

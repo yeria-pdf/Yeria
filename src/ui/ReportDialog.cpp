@@ -1,3 +1,4 @@
+#include "ui/TextDirection.h"
 #include "ui/ReportDialog.h"
 
 #include "app/Project.h"
@@ -55,6 +56,7 @@ ReportDialog::ReportDialog(PdfDocument* doc, QWidget* parent) : QDialog(parent),
     whatLabel->setWordWrap(true);
     lay->addWidget(whatLabel);
     m_what = new QPlainTextEdit(this);
+    inDirection(m_what);
     m_what->setAccessibleName(tr("What happened"));
     whatLabel->setBuddy(m_what);
     lay->addWidget(m_what, 2);

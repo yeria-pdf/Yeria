@@ -1,3 +1,4 @@
+#include "ui/TextDirection.h"
 #include "ui/BatchDialog.h"
 
 #include "app/Icons.h"
@@ -135,6 +136,7 @@ BatchDialog::BatchDialog(QWidget* parent) : QDialog(parent) {
     m_status->setWordWrap(true);
     lay->addWidget(m_status);
     m_report = new QPlainTextEdit(this);
+    inDirection(m_report);
     m_report->setReadOnly(true);
     m_report->setAccessibleName(tr("What was done"));
     m_report->hide();
