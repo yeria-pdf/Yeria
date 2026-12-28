@@ -1,7 +1,7 @@
 Yeria - software of others that comes with it
 =============================================
 
-Yeria itself: Copyright (C) 2026 The Yeria authors. Free software under the GNU General Public License,
+Yeria itself: Copyright (C) 2026 Elazar613. Free software under the GNU General Public License,
 version 3 or later (the file LICENSE). It comes with ABSOLUTELY NO WARRANTY.
 Source code of Yeria: https://github.com/yeria-pdf/Yeria (each release has a tag of its version)
 

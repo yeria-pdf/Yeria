@@ -1017,7 +1017,7 @@ void showAbout(QWidget* parent, const std::function<void()>& report) {
     lic->setOpenExternalLinks(true);
     lic->setTextInteractionFlags(Qt::TextBrowserInteraction);
     lic->setAlignment(Qt::AlignTop | Qt::AlignLeading);
-    lic->setText(QDialog::tr("<p>Copyright © 2026 The Yeria authors.<br>Free software: GNU GPL v3 or later. It comes with absolutely no warranty.</p>"
+    lic->setText(QDialog::tr("<p>Copyright © 2026 Elazar613.<br>Free software: GNU GPL v3 or later. It comes with absolutely no warranty.</p>"
                              "<p>The source code of Yeria: <a href='%1'>%1</a></p>"
                              "<p>Built with Qt %2 (LGPL 3), PDFium (BSD, Apache 2.0), qpdf %3 (Apache 2.0), Tesseract and its language files (Apache 2.0), "
                              "Leptonica (BSD) and Tabler Icons (MIT). It is based in part on the work of the Independent JPEG Group and of the FreeType Project.</p>"

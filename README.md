@@ -107,7 +107,7 @@ yeria-cli mcp --root C:\Users\me\Documents
 See [docs/BUILDING.md](docs/BUILDING.md).
 
 ### License
-Copyright (C) 2026 The Yeria authors. GNU GPL v3 or later ([LICENSE](LICENSE)), without any warranty.
+Copyright (C) 2026 Elazar613. GNU GPL v3 or later ([LICENSE](LICENSE)), without any warranty.
 Source code: https://github.com/yeria-pdf/Yeria
 
 Yeria is built with Qt (LGPL-3.0), PDFium (BSD-3-Clause, Apache-2.0), qpdf (Apache-2.0), Tesseract and its language files (Apache-2.0), Leptonica (BSD-2-Clause), Tabler Icons (MIT), a dictionary of vowel signs from Project Ben-Yehuda, the Open Scriptures Hebrew Bible and the Hebrew Wiktionary (CC BY-SA 4.0) and others: [all of them, with their notices](licenses/THIRD-PARTY-NOTICES.txt). Most of the code was written with an AI assistant (Claude).
