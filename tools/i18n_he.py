@@ -2364,6 +2364,7 @@ HE = {
 "Yeria looks for new versions only if you agree, and says when text may leave the computer: when you connect an AI program such as Claude.": "יריעה בודקת אם יש גרסה חדשה רק אם הסכמתם, ואומרת מתי טקסט עשוי לצאת מהמחשב: כשמחברים תוכנת AI כמו Claude.",
 "Clearer words about signatures": "ניסוחים ברורים יותר בחתימה",
 "\"Lock the document against changes\" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.": "\"נעילת המסמך לשינויים\" אומרת מה היא עושה, ומזהה דיגיטלי חדש צריך קוד PIN של 6 תווים לפחות. מזהים שכבר יש לכם ממשיכים לעבוד.",
+"\"Lock the document against changes\" says what it does, and a timestamp says that it comes from an outside server.": "\"נעילת המסמך לשינויים\" אומרת מה היא עושה, וחותמת זמן אומרת שהיא מגיעה משרת חיצוני.",
 "Themes": "ערכות נושא",
 "Shade": "גוון",
 "Start": "להתחיל",

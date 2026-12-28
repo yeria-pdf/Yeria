@@ -1515,8 +1515,8 @@ Enter the password to open it:</source>
         <translation>נדרש שם</translation>
     </message>
     <message>
-        <source>The PIN must have at least 6 characters</source>
-        <translation>קוד ה-PIN חייב להכיל לפחות 6 תווים</translation>
+        <source>The PIN must have at least 4 characters</source>
+        <translation>קוד ה-PIN חייב להכיל לפחות 4 תווים</translation>
     </message>
 </context>
 <context>
@@ -2101,12 +2101,8 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>ארגון:</translation>
     </message>
     <message>
-        <source>PIN (min. 6 characters):</source>
-        <translation>קוד PIN (לפחות 6 תווים):</translation>
-    </message>
-    <message>
-        <source>The PIN must have at least 6 characters.</source>
-        <translation>קוד ה-PIN חייב להכיל לפחות 6 תווים.</translation>
+        <source>PIN (min. 4 characters):</source>
+        <translation>קוד PIN (לפחות 4 תווים):</translation>
     </message>
     <message>
         <source>Confirm PIN:</source>
@@ -2131,6 +2127,10 @@ To write one: select words and choose what to do with them (Comment menu, or the
     <message>
         <source>Enter your name.</source>
         <translation>הקלידו את שמכם.</translation>
+    </message>
+    <message>
+        <source>The PIN must have at least 4 characters.</source>
+        <translation>קוד ה-PIN חייב להכיל לפחות 4 תווים.</translation>
     </message>
     <message>
         <source>The PINs do not match.</source>
@@ -8274,10 +8274,6 @@ Open them now? After checking them, save them as usual.</source>
         <translation>ניסוחים ברורים יותר בחתימה</translation>
     </message>
     <message>
-        <source>"Lock the document against changes" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.</source>
-        <translation>"נעילת המסמך לשינויים" אומרת מה היא עושה, ומזהה דיגיטלי חדש צריך קוד PIN של 6 תווים לפחות. מזהים שכבר יש לכם ממשיכים לעבוד.</translation>
-    </message>
-    <message>
         <source>E-books (EPUB)</source>
         <translation>ספרים אלקטרוניים (EPUB)</translation>
     </message>
@@ -8530,6 +8526,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, formulas and signs. Each document is a tab, beside the home page and the open PDF files.</source>
         <translation>מכתב, דוח, טופס או ספר, מהמילה הראשונה, וכותבים ישר על הדף, כמו במעבד תמלילים. עם טבלאות, הערות שוליים, נוסחאות וסימנים. כל מסמך הוא לשונית, ליד דף הבית וקובצי ה-PDF הפתוחים.</translation>
+    </message>
+    <message>
+        <source>"Lock the document against changes" says what it does, and a timestamp says that it comes from an outside server.</source>
+        <translation>"נעילת המסמך לשינויים" אומרת מה היא עושה, וחותמת זמן אומרת שהיא מגיעה משרת חיצוני.</translation>
     </message>
     <message>
         <source>Write one: Rashi and Tosafot are arranged around the text by themselves, with Ein Mishpat and Mesoret HaShas in the margins (Write a document &gt; Page of Gemara). A page of a PDF, also a scanned one in the letters of Rashi, is read with each text whole, and keeps its shape in Word.</source>

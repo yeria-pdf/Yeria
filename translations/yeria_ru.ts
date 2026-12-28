@@ -1525,8 +1525,8 @@ Enter the password to open it:</source>
         <translation>Требуется имя</translation>
     </message>
     <message>
-        <source>The PIN must have at least 6 characters</source>
-        <translation>PIN-код должен содержать не менее 6 символов</translation>
+        <source>The PIN must have at least 4 characters</source>
+        <translation>PIN-код должен содержать не менее 4 символов</translation>
     </message>
 </context>
 <context>
@@ -2114,12 +2114,8 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>Организация:</translation>
     </message>
     <message>
-        <source>PIN (min. 6 characters):</source>
-        <translation>PIN-код (не менее 6 символов):</translation>
-    </message>
-    <message>
-        <source>The PIN must have at least 6 characters.</source>
-        <translation>PIN-код должен содержать не менее 6 символов.</translation>
+        <source>PIN (min. 4 characters):</source>
+        <translation>PIN-код (не менее 4 символов):</translation>
     </message>
     <message>
         <source>Confirm PIN:</source>
@@ -2144,6 +2140,10 @@ To write one: select words and choose what to do with them (Comment menu, or the
     <message>
         <source>Enter your name.</source>
         <translation>Введите ваше имя.</translation>
+    </message>
+    <message>
+        <source>The PIN must have at least 4 characters.</source>
+        <translation>PIN-код должен содержать не менее 4 символов.</translation>
     </message>
     <message>
         <source>The PINs do not match.</source>
@@ -8323,10 +8323,6 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Более ясные слова о подписях</translation>
     </message>
     <message>
-        <source>"Lock the document against changes" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.</source>
-        <translation>«Запретить изменения документа» говорит, что происходит, а новому цифровому удостоверению нужен PIN-код не менее 6 символов. Существующие удостоверения продолжают работать.</translation>
-    </message>
-    <message>
         <source>E-books (EPUB)</source>
         <translation>Электронные книги (EPUB)</translation>
     </message>
@@ -8579,6 +8575,10 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>A letter, a report, a form or a book, from the first word, written on the page itself as in a word processor. With tables, footnotes, formulas and signs. Each document is a tab, beside the home page and the open PDF files.</source>
         <translation>Письмо, отчёт, бланк или книга с первого слова: пишите прямо на странице, как в текстовом редакторе. Таблицы, сноски, формулы и знаки. Каждый документ — вкладка рядом с главной страницей и открытыми PDF.</translation>
+    </message>
+    <message>
+        <source>"Lock the document against changes" says what it does, and a timestamp says that it comes from an outside server.</source>
+        <translation>«Запретить изменения документа» говорит, что происходит, а метка времени — что она от внешнего сервера.</translation>
     </message>
     <message>
         <source>Write one: Rashi and Tosafot are arranged around the text by themselves, with Ein Mishpat and Mesoret HaShas in the margins (Write a document &gt; Page of Gemara). A page of a PDF, also a scanned one in the letters of Rashi, is read with each text whole, and keeps its shape in Word.</source>

@@ -269,8 +269,8 @@ bool Certificate::createSelfSigned(const QString& name, const QString& email, co
         if (error) *error = tr("A name is required");
         return false;
     }
-    if (pin.size() < 6) {  // (an older ID with a shorter one still opens)
-        if (error) *error = tr("The PIN must have at least 6 characters");
+    if (pin.size() < 4) {
+        if (error) *error = tr("The PIN must have at least 4 characters");
         return false;
     }
     NCRYPT_PROV_HANDLE prov = 0;

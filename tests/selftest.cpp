@@ -765,7 +765,7 @@ int main(int argc, char** argv) {
     QString pfx = out.filePath("test-id.pfx");
     QFile::remove(pfx);
     check(Certificate::createSelfSigned(QStringLiteral("ישראל ישראלי"), "test@example.com", "Yeria Test", "123456", 2, pfx, &err), "create self-signed ID " + err);
-    check(!Certificate::createSelfSigned(QStringLiteral("א"), {}, {}, "12345", 2, out.filePath("short.pfx"), nullptr), "a short PIN is refused");
+    check(!Certificate::createSelfSigned(QStringLiteral("א"), {}, {}, "123", 2, out.filePath("short.pfx"), nullptr), "a short PIN is refused");
     Certificate cert = Certificate::fromPfx(pfx, "wrong", &err);
     check(cert.isNull(), "wrong PIN rejected");
     err.clear();

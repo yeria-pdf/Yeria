@@ -2364,6 +2364,7 @@ RU = {
 "Yeria looks for new versions only if you agree, and says when text may leave the computer: when you connect an AI program such as Claude.": "Yeria проверяет новые версии только с вашего согласия и сообщает, когда текст может покинуть компьютер: при подключении программы ИИ, например Claude.",
 "Clearer words about signatures": "Более ясные слова о подписях",
 "\"Lock the document against changes\" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.": "«Запретить изменения документа» говорит, что происходит, а новому цифровому удостоверению нужен PIN-код не менее 6 символов. Существующие удостоверения продолжают работать.",
+"\"Lock the document against changes\" says what it does, and a timestamp says that it comes from an outside server.": "«Запретить изменения документа» говорит, что происходит, а метка времени — что она от внешнего сервера.",
 "Themes": "Темы",
 "Shade": "Оттенок",
 "Start": "Начать",

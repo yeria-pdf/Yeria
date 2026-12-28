@@ -252,7 +252,7 @@ CreateIdDialog::CreateIdDialog(QWidget* parent) : QDialog(parent) {
     f->addRow(tr("Full name:"), m_name);
     f->addRow(tr("E-mail:"), m_email);
     f->addRow(tr("Organization:"), m_org);
-    f->addRow(tr("PIN (min. 6 characters):"), m_pin);
+    f->addRow(tr("PIN (min. 4 characters):"), m_pin);
     f->addRow(tr("Confirm PIN:"), m_pin2);
     f->addRow(tr("Valid for:"), m_years);
     lay->addLayout(f);
@@ -274,8 +274,8 @@ void CreateIdDialog::accept() {
         QMessageBox::warning(this, windowTitle(), tr("Enter your name."));
         return;
     }
-    if (m_pin->text().size() < 6) {
-        QMessageBox::warning(this, windowTitle(), tr("The PIN must have at least 6 characters."));
+    if (m_pin->text().size() < 4) {
+        QMessageBox::warning(this, windowTitle(), tr("The PIN must have at least 4 characters."));
         return;
     }
     if (m_pin->text() != m_pin2->text()) {
