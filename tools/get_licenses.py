@@ -9,17 +9,26 @@ Usage: python tools/get_licenses.py <folder for downloads>
 - the rest comes from the repository of each project, at the version that is used
 """
 import hashlib
+import http.client
 import json
 import os
 import re
 import sys
 import tarfile
+import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "licenses")
 QT = "6.12.1"
 QT_URL = f"https://download.qt.io/archive/qt/{QT.rsplit('.', 1)[0]}/{QT}/submodules/"
+# as download.qt.io writes them beside the files
+SUMS = {
+    "qtbase": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "qtsvg": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1",
+    "qttranslations": "5d537a0b849df9a0586fb20435ce232bc3e21e95025134f6ea8f5cc19622158a",
+}
+OURS = "https://github.com/yeria-pdf/Yeria/releases/download/v0.2.4/"  # the same files, beside a release of ours
 GH = "https://raw.githubusercontent.com/"
 TEXTS = {
     "qpdf/LICENSE.txt": GH + "qpdf/qpdf/v12.4.3/LICENSE.txt",
@@ -33,9 +42,17 @@ TEXTS = {
 }
 
 
-def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=300) as r:
-        return r.read()
+def get(*urls):
+    """The first of the addresses that answers; a server that is busy is asked again."""
+    for n in range(4):
+        for url in urls:
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=120) as r:
+                    return r.read()
+            except (OSError, http.client.HTTPException) as e:
+                print(f"{url}: {e}", flush=True)
+        time.sleep(10 * (n + 1))
+    sys.exit("::error title=download::no answer from " + " or ".join(urls))
 
 
 def save(name, data):
@@ -49,9 +66,9 @@ def save(name, data):
 def archive(module, folder):
     name = f"{module}-everywhere-src-{QT}.tar.xz"
     path = os.path.join(folder, name)
-    want = get(QT_URL + name + ".sha256").split()[0].decode()
+    want = SUMS[module]
     if not os.path.exists(path) or hashlib.sha256(open(path, "rb").read()).hexdigest() != want:
-        data = get(QT_URL + name)
+        data = get(QT_URL + name, OURS + name)
         if hashlib.sha256(data).hexdigest() != want:
             sys.exit(name + ": does not match its checksum")
         with open(path, "wb") as f:
