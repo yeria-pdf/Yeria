@@ -1,6 +1,7 @@
 #include "core/Convert.h"
 
 #include "core/Compose.h"
+#include "core/Epub.h"
 #include "core/Layout.h"
 #include "core/PdfDocument.h"
 
@@ -1881,7 +1882,7 @@ QString pptxToMarkdown(const QString& path, QString* error) {
 
 // ===================================================================== dispatch
 QStringList markdownInputSuffixes() {
-    return {QStringLiteral("pdf"), QStringLiteral("docx"), QStringLiteral("xlsx"), QStringLiteral("pptx"),
+    return {QStringLiteral("pdf"), QStringLiteral("docx"), QStringLiteral("xlsx"), QStringLiteral("pptx"), QStringLiteral("epub"),
             QStringLiteral("csv"), QStringLiteral("txt"), QStringLiteral("md")};
 }
 
@@ -1890,6 +1891,7 @@ QString toMarkdown(const QString& path, QString* error, const QByteArray& pdfPas
     if (suffix == QLatin1String("docx")) return docxToMarkdown(path, error);
     if (suffix == QLatin1String("xlsx")) return xlsxToMarkdown(path, error);
     if (suffix == QLatin1String("pptx")) return pptxToMarkdown(path, error);
+    if (suffix == QLatin1String("epub")) return epub::toMarkdown(path, error);
     if (suffix == QLatin1String("pdf")) {
         PdfDocument::OpenStatus st;
         auto doc = PdfDocument::open(path, pdfPassword, &st);
@@ -1950,7 +1952,7 @@ OfficeApp officeAppFor(const QString& path) {
 }
 
 QStringList officeSuffixes() {
-    return {"doc", "docx", "docm", "rtf", "odt", "txt", "htm", "html", "xls", "xlsx", "xlsm", "xlsb", "ods", "csv", "ppt", "pptx", "pptm", "pps", "ppsx", "odp"};
+    return {"doc", "docx", "docm", "rtf", "odt", "txt", "htm", "html", "xls", "xlsx", "xlsm", "xlsb", "ods", "csv", "ppt", "pptx", "pptm", "pps", "ppsx", "odp", "epub"};
 }
 
 static QString libreOffice() {
@@ -1970,6 +1972,7 @@ static bool msOffice(OfficeApp app) {
 bool officeAvailable(OfficeApp app) { return app != OfficeApp::None && (msOffice(app) || !libreOffice().isEmpty()); }
 
 bool officeToPdf(const QString& in, const QString& outPdf, QString* error, int timeoutMs) {
+    if (QFileInfo(in).suffix().compare(QLatin1String("epub"), Qt::CaseInsensitive) == 0) return epub::toPdf(in, outPdf, error);  // (needs no Office)
     const OfficeApp app = officeAppFor(in);
     if (app == OfficeApp::None) {
         if (error) *error = tr("This file type cannot be converted to PDF.");

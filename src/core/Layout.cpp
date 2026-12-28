@@ -454,8 +454,54 @@ bool sameWord(const QString& a, const QString& b) {
 }
 
 // Glyphs on one baseline, left to right, split where a wide gap separates columns.
+void joinIndexes(QVector<Line>& lines);
+bool isRtlGlyph(const Glyph& g);
+
+// The small raised numbers of a row of letters (of a footnote, a power) that stand right after a word: by themselves they are
+// a word that the reading order may take elsewhere. They are taken out, and joinIndexes puts each one on its word.
+QVector<QVector<Glyph>> takeRaised(QVector<Glyph>& row) {
+    QVector<QVector<Glyph>> out;
+    QMap<int, int> sizes;
+    int right = 0, left = 0;
+    for (const Glyph& g : std::as_const(row)) {
+        if (g.space || g.s.isEmpty()) continue;
+        ++sizes[qRound(g.size * 4)];
+        if (isRtlGlyph(g)) ++right;
+        else if (g.s[0].isLetter()) ++left;
+    }
+    int most = 0;
+    double size = 0;
+    for (auto it = sizes.cbegin(); it != sizes.cend(); ++it)
+        if (it.value() > most) most = it.value(), size = it.key() / 4.0;
+    if (sizes.size() < 2 || most < 4) return out;
+    QVector<double> bases;
+    for (const Glyph& g : std::as_const(row))
+        if (!g.space && qRound(g.size * 4) == qRound(size * 4)) bases << g.baseline;
+    std::nth_element(bases.begin(), bases.begin() + bases.size() / 2, bases.end());
+    const double base = bases[bases.size() / 2];
+    auto isMark = [&](const Glyph& g) { return !g.space && g.s.size() == 1 && g.s[0] >= '0' && g.s[0] <= '9' && g.size <= size * 0.8 && g.baseline > base + size * 0.12; };
+    for (int m = int(row.size()) - 1; m >= 0; --m) {
+        if (!isMark(row[m])) continue;
+        int from = m;
+        while (from > 0 && isMark(row[from - 1]) && row[from].left - row[from - 1].right < size * 0.2) --from;
+        auto beside = [&](int i, bool onRight) {  // the letter that it stands beside
+            if (i < 0 || i >= row.size() || row[i].space || row[i].s.isEmpty() || row[i].size < size * 0.9 || std::abs(row[i].baseline - base) > size * 0.1) return false;
+            const double gap = onRight ? row[i].left - row[m].right : row[from].left - row[i].right;
+            if (std::abs(gap) > size * 0.25 || row[i].s[0].isDigit()) return false;
+            if (onRight) return isRtlGlyph(row[i]) || (right > left && row[i].s[0].isPunct());
+            return !isRtlGlyph(row[i]) && (row[i].s[0].isLetter() || (left > right && row[i].s[0].isPunct()));
+        };
+        if (m - from < 3 && (beside(m + 1, true) || beside(from - 1, false))) {
+            out << row.mid(from, m - from + 1);
+            row.remove(from, m - from + 1);
+        }
+        m = from;
+    }
+    return out;
+}
+
 QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
-    QVector<Line> lines;
+    QVector<Line> lines, raised;
     // a line that begins (at the right) with a Latin word, on a Hebrew page: "V [V] - מתח" is still Hebrew
     int hebrewHere = 0, latinHere = 0;
     for (const Glyph& g : std::as_const(gs)) {
@@ -487,7 +533,7 @@ QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
     std::sort(gs.begin(), gs.end(), [](const Glyph& a, const Glyph& b) { return a.baseline > b.baseline; });
     int i = 0;
     while (i < gs.size()) {
-        const double y0 = gs[i].baseline;
+        double y0 = gs[i].baseline;
         double maxSize = gs[i].size;
         int j = i + 1;
         while (j < gs.size() && std::abs(gs[j].baseline - y0) < 0.35 * std::max(maxSize, gs[j].size)) {
@@ -497,6 +543,21 @@ QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
         QVector<Glyph> row(gs.begin() + i, gs.begin() + j);
         i = j;
         std::sort(row.begin(), row.end(), [](const Glyph& a, const Glyph& b) { return a.left < b.left; });
+        const QVector<QVector<Glyph>> marks = takeRaised(row);
+        if (!marks.isEmpty()) y0 = std::max_element(row.cbegin(), row.cend(), [](const Glyph& a, const Glyph& b) { return a.baseline < b.baseline; })->baseline;
+        for (const QVector<Glyph>& mark : marks) {
+            raised << Line();
+            Line& l = raised.last();
+            QRectF pdf;
+            for (const Glyph& g : mark) {
+                l.text += g.s;
+                pdf = pdf.united(QRectF(QPointF(g.left, g.bottom), QPointF(g.right, g.top)));
+            }
+            l.rect = geom.toView(pdf);
+            l.baseline = geom.toView(QPointF(pdf.left(), mark.first().baseline)).y();
+            l.size = mark.first().size;
+            l.words << WordBox{l.text, l.rect, QByteArray(l.text.size(), char(Raised))};
+        }
         // split into segments at big gaps (columns, tab stops)
         int k = 0;
         while (k < row.size()) {
@@ -676,6 +737,10 @@ QVector<Line> buildLines(QVector<Glyph> gs, const PageGeom& geom) {
             }
             lines.push_back(l);
         }
+    }
+    if (!raised.isEmpty()) {
+        lines += raised;
+        joinIndexes(lines);
     }
     std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) {
         if (std::abs(a.baseline - b.baseline) > 0.5 * std::min(a.size, b.size)) return a.baseline < b.baseline;
@@ -1893,6 +1958,14 @@ void joinIndexes(QVector<Line>& lines) {
             WordBox* best = nullptr;
             for (WordBox& w : l.words)
                 if (!w.text.isEmpty() && w.text.back().isLetterOrNumber() && std::abs(s.rect.left() - w.rect.right()) < l.size * 0.3 && w.text.back().direction() == QChar::DirL) best = &w;
+            // the number of a footnote: after a Hebrew word, or after the full stop
+            if (const bool mark = std::all_of(s.text.begin(), s.text.end(), [](QChar c) { return c.isDigit() || c == '*' || c.unicode() == 0x2020 || c.unicode() == 0x2021; }); !best && mark && s.baseline < l.baseline - l.size * 0.12)
+                for (WordBox& w : l.words) {
+                    if (w.text.isEmpty() || w.text.back().isDigit()) continue;
+                    const bool fromRight = w.text.back().direction() == QChar::DirR || (l.rtl && w.text.back().direction() != QChar::DirL);
+                    const double gap = fromRight ? w.rect.left() - s.rect.right() : s.rect.left() - w.rect.right();
+                    if (std::abs(gap) < l.size * 0.3 && (!best || !s.rect.intersects(best->rect))) best = &w;
+                }
             if (!best) continue;
             best->text += s.text;
             best->look += QByteArray(int(s.text.size()), char(s.baseline > l.baseline ? Lowered : Raised));

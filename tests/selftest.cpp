@@ -1,5 +1,6 @@
 // Yeria self test: exercises the core library end to end on real PDFs.
 // Usage: yeria-selftest <input.pdf> <output-folder>
+#include "core/Epub.h"
 #include "core/Details.h"
 #include "core/ComposeDoc.h"
 #include <QTextDocument>
@@ -1415,6 +1416,44 @@ int main(int argc, char** argv) {
                     check(rt && rt->pageText(0).contains(QStringLiteral("שלב ראשון")), "the Word PDF has the text");
                 }
             }
+        }
+        // e-books: a document written here, to EPUB, and the EPUB back to a PDF
+        {
+            QString eerr;
+            const QString source = QStringLiteral("---\ntitle: ספר לבדיקה\nauthor: פלוני\nlang: he\nfooter-center: {page}\n---\n# פרק ראשון\n\nארבע abc **def** ghi סוף.^[מילות ההערה.] והמשך המשפט.\n\n"
+                                                  "- תפוח\n- אגס\n\n## סעיף\n\n| שם | גיל |\n|---|---|\n| דנה | 31 |\n\n---page---\n\n# פרק שני\n\nמלה un{b}believ{/}able אחת, ו-5m² שטח.\n");
+            const compose::Result book = compose::write(source);
+            auto bd = PdfDocument::fromData(book.pdf, {}, &st);
+            check(bd && bd->readableText(0).contains(QStringLiteral("abc def ghi")) && bd->readableText(1).contains(QStringLiteral("unbelievable")), "English words of which one is bold stay in their order in a Hebrew line");
+            const QString file = out.filePath("book.epub"), again = out.filePath("book-again.pdf");
+            int letters = 0;
+            check(bd && epub::fromPdf(*bd, file, &eerr, {}, &letters) && letters > 50, "PDF to EPUB " + eerr);
+            {
+                QZipReader zip(file);
+                const QByteArray one = zip.fileData(QStringLiteral("EPUB/part-001.xhtml")), nav = zip.fileData(QStringLiteral("EPUB/contents.xhtml")), opf = zip.fileData(QStringLiteral("EPUB/book.opf"));
+                check(zip.fileInfoList().value(0).filePath == QLatin1String("mimetype") && opf.contains("page-progression-direction=\"rtl\"") && opf.contains("<dc:language>he"), "the e-book says what it is, and is read from the right");
+                check(one.contains("epub:type=\"noteref\"") && one.contains("epub:type=\"footnote\"") && one.contains("<li>") && one.contains("<th>"), "a footnote, a list and a table in the e-book");
+                check(nav.contains(QStringLiteral("פרק שני").toUtf8()) && nav.contains(QStringLiteral("סעיף").toUtf8()) && zip.fileData(QStringLiteral("EPUB/part-002.xhtml")).contains("<h1"), "chapters and contents of the e-book");
+                check(!one.contains(">1</p>"), "the numbers of the pages stay out of the e-book");
+            }
+            const QString md2 = convert::toMarkdown(file, &eerr);
+            check(md2.contains(QStringLiteral("# פרק ראשון")) && md2.contains(QStringLiteral("- תפוח")) && md2.contains(QStringLiteral("| דנה | 31 |")) && md2.contains(QStringLiteral("[^1]: מילות ההערה.")), "EPUB to Markdown " + eerr);
+            check(convert::officeToPdf(file, again, &eerr), "EPUB to PDF " + eerr);
+            auto ad = PdfDocument::open(again, {}, &st);
+            check(ad && ad->outline().size() == 2 && ad->metadata("Title") == QStringLiteral("ספר לבדיקה") && compose::sourceOf(*ad).contains(QStringLiteral("^[מילות ההערה.]")), "the PDF of the e-book has chapters, a name and a real footnote");
+            // one that is locked, and one that is not a book
+            const QString locked = out.filePath("locked.epub"), wrong = out.filePath("wrong.epub");
+            {
+                QZipReader from(file);
+                QZipWriter to(locked);
+                for (const auto& f : from.fileInfoList()) to.addFile(f.filePath, from.fileData(f.filePath));
+                to.addFile(QStringLiteral("META-INF/encryption.xml"), QByteArray("<encryption><EncryptedData><CipherData><CipherReference URI=\"EPUB/part-001.xhtml\"/></CipherData></EncryptedData></encryption>"));
+                to.close();
+                QFile w(wrong);
+                if (w.open(QIODevice::WriteOnly)) w.write("not a book");
+            }
+            QString e1, e2;
+            check(!convert::officeToPdf(locked, again, &e1) && e1.contains(QLatin1String("DRM")) && !convert::officeToPdf(wrong, again, &e2) && !e2.isEmpty(), "a locked e-book and a file that is not one are refused with words");
         }
         // tables: one drawn with lines (Hebrew, a merged cell) and one made of aligned text only
         {

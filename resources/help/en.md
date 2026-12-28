@@ -4,7 +4,7 @@
 
 The opening screen has a large button for each task. Click what you want to do and choose a file.
 
-- **To open a file:** "Open a file", or drag it into the window. Word, Excel, PowerPoint and pictures too.
+- **To open a file:** "Open a file", or drag it into the window. Word, Excel, PowerPoint, e-books (EPUB) and pictures too.
 - **To go one step back:** {edit.undo}. Several steps can be taken back.
 - **To save:** {file.save}. To leave the original as it was: {file.saveAs}.
 - **Is everything too small?** On the opening screen, press + beside "Display size". The whole program grows, up to 250%.
@@ -67,6 +67,8 @@ A scan is a picture, so nothing in it can be found or copied. {tools.ocr} reads 
 - **Tables to Excel:** {convert.toExcel}. Numbers stay numbers.
 - **Word, Excel or PowerPoint to PDF:** {convert.fromOffice}. Office has to be installed.
 - **Pictures to PDF:** {file.fromImages}.
+- **PDF to an e-book (EPUB):** {convert.toEpub}. For reading on a phone or an e-reader: the letters can be made larger, and the lines fit the screen. A scan needs text recognition first.
+- **An e-book to PDF:** {convert.fromEpub}, or simply open the file. For Word, go on from there with "PDF to Word". A book that is protected against copying (DRM) does not open.
 - **From inside Word:** {tools.wordAddin} adds a "Yeria" tab to Word.
 
 A scanned document needs its text recognized first: {tools.ocr}.

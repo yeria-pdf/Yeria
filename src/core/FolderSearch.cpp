@@ -14,7 +14,7 @@ namespace yeria::foldersearch {
 
 QStringList searchableSuffixes(const Options& opt) {
     QStringList s{QStringLiteral("pdf")};
-    if (opt.officeFiles) s << QStringLiteral("docx") << QStringLiteral("xlsx") << QStringLiteral("pptx") << QStringLiteral("txt") << QStringLiteral("md")
+    if (opt.officeFiles) s << QStringLiteral("docx") << QStringLiteral("xlsx") << QStringLiteral("pptx") << QStringLiteral("epub") << QStringLiteral("txt") << QStringLiteral("md")
                            << QStringLiteral("csv");
     return s;
 }

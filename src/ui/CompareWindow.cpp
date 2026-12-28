@@ -92,7 +92,7 @@ void CompareWindow::start(QWidget* parent, const QString& suggestedOld) {
     intro->setWordWrap(true);
     lay->addWidget(intro);
     auto* grid = new QGridLayout;
-    const QString filter = tr("Documents (*.pdf *.doc *.docx *.rtf *.odt);;PDF files (*.pdf);;All files (*)");
+    const QString filter = tr("Documents (*.pdf *.doc *.docx *.rtf *.odt *.epub);;PDF files (*.pdf);;All files (*)");
     QLineEdit* edits[2];
     const QString labels[2] = {tr("&Older version:"), tr("&Newer version:")};
     for (int i = 0; i < 2; ++i) {

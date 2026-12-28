@@ -4,7 +4,7 @@
 //  * Word / Excel / PowerPoint -> Markdown, read directly from the files (no Office needed),
 //    in the spirit of Microsoft's MarkItDown
 //  * Office files -> PDF through the installed Microsoft Office (or LibreOffice), so the
-//    result looks exactly like the original
+//    result looks exactly like the original; e-books by Yeria itself (core/Epub.h)
 #pragma once
 
 #include <QList>
@@ -25,14 +25,14 @@ bool pdfToXlsx(PdfDocument& doc, const QString& outPath, QString* error = nullpt
 // imageDir: when set, pictures are saved there and linked (relative to the Markdown file's folder `mdDir`)
 QString pdfToMarkdown(PdfDocument& doc, const QList<int>& pages = {}, const QString& imageDir = {}, const QString& mdDir = {});
 
-// ---- to Markdown (any supported file: pdf, docx, xlsx, pptx, csv, txt, md)
+// ---- to Markdown (any supported file: pdf, docx, xlsx, pptx, epub, csv, txt, md)
 QString toMarkdown(const QString& path, QString* error = nullptr, const QByteArray& pdfPassword = {});
 QString docxToMarkdown(const QString& path, QString* error = nullptr);
 QString xlsxToMarkdown(const QString& path, QString* error = nullptr);
 QString pptxToMarkdown(const QString& path, QString* error = nullptr);
 QStringList markdownInputSuffixes();  // without dots
 
-// ---- Office -> PDF
+// ---- Office, e-books -> PDF
 enum class OfficeApp { None, Word, Excel, PowerPoint };
 OfficeApp officeAppFor(const QString& path);  // by file type
 QStringList officeSuffixes();                 // files that can become PDF (without dots)

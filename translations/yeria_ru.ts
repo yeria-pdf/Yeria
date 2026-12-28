@@ -1274,6 +1274,10 @@ Enter the password to open it:</source>
         <translation>Таблицы в Excel</translation>
     </message>
     <message>
+        <source>Convert to an e-book (EPUB)</source>
+        <translation>Преобразовать в электронную книгу (EPUB)</translation>
+    </message>
+    <message>
         <source>Recognize text in scans (OCR)</source>
         <translation>Распознать текст в сканах (OCR)</translation>
     </message>
@@ -1330,8 +1334,12 @@ Enter the password to open it:</source>
         <translation> - заполняемый</translation>
     </message>
     <message>
-        <source>Word, Excel or PowerPoint to PDF</source>
-        <translation>Word, Excel или PowerPoint в PDF</translation>
+        <source>Word, Excel, PowerPoint or EPUB to PDF</source>
+        <translation>Word, Excel, PowerPoint или EPUB в PDF</translation>
+    </message>
+    <message>
+        <source>PDF, Word, Excel, PowerPoint and EPUB files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub);;All files (*)</source>
+        <translation>Файлы PDF, Word, Excel, PowerPoint и EPUB (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub);;Все файлы (*)</translation>
     </message>
     <message>
         <source>&amp;2. What to do:</source>
@@ -1404,10 +1412,6 @@ Enter the password to open it:</source>
     <message>
         <source>Add files</source>
         <translation>Добавление файлов</translation>
-    </message>
-    <message>
-        <source>PDF, Word, Excel and PowerPoint files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;All files (*)</source>
-        <translation>Файлы PDF, Word, Excel и PowerPoint (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Все файлы (*)</translation>
     </message>
     <message>
         <source>Add a folder</source>
@@ -1854,8 +1858,8 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>Выберите старую и новую версии документа. Yeria покажет, что добавлено, удалено и изменено в тексте.</translation>
     </message>
     <message>
-        <source>Documents (*.pdf *.doc *.docx *.rtf *.odt);;PDF files (*.pdf);;All files (*)</source>
-        <translation>Документы (*.pdf *.doc *.docx *.rtf *.odt);;Файлы PDF (*.pdf);;Все файлы (*)</translation>
+        <source>Documents (*.pdf *.doc *.docx *.rtf *.odt *.epub);;PDF files (*.pdf);;All files (*)</source>
+        <translation>Документы (*.pdf *.doc *.docx *.rtf *.odt *.epub);;Файлы PDF (*.pdf);;Все файлы (*)</translation>
     </message>
     <message>
         <source>&amp;Older version:</source>
@@ -4767,6 +4771,18 @@ Continue?</source>
         <translation>Имя, номер удостоверения, адрес и телефон: записать один раз и вставлять в любую форму</translation>
     </message>
     <message>
+        <source>PDF to an e-book (.epub)...</source>
+        <translation>PDF в электронную книгу (.epub)...</translation>
+    </message>
+    <message>
+        <source>For a phone or an e-reader: the letters can be as large as you like, and the lines fit the screen</source>
+        <translation>Для телефона или электронной книги: буквы любого размера, а строки подстраиваются под экран</translation>
+    </message>
+    <message>
+        <source>Create PDF from an e-book (EPUB)...</source>
+        <translation>Создать PDF из электронной книги (EPUB)...</translation>
+    </message>
+    <message>
         <source>P&amp;rotect</source>
         <translation>&amp;Защита</translation>
     </message>
@@ -4847,12 +4863,24 @@ Continue?</source>
         <translation>О Qt</translation>
     </message>
     <message>
+        <source>PDF, Word, Excel, PowerPoint, an e-book or pictures</source>
+        <translation>PDF, Word, Excel, PowerPoint, электронная книга или изображения</translation>
+    </message>
+    <message>
         <source>Write a document</source>
         <translation>Написать документ</translation>
     </message>
     <message>
         <source>A letter, a report, a form or a book, from the first word</source>
         <translation>Письмо, отчёт, форма или книга, с первого слова</translation>
+    </message>
+    <message>
+        <source>PDF to an e-book</source>
+        <translation>PDF в электронную книгу</translation>
+    </message>
+    <message>
+        <source>EPUB, for a phone or an e-reader</source>
+        <translation>EPUB для телефона или электронной книги</translation>
     </message>
     <message>
         <source>Check before sending</source>
@@ -4881,6 +4909,34 @@ Continue?</source>
     <message>
         <source>Open</source>
         <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;E-books (*.epub);;Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)</source>
+        <translation>Все поддерживаемые файлы (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;Файлы PDF (*.pdf);;Файлы Word, Excel и PowerPoint (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Электронные книги (*.epub);;Изображения (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Create PDF from an e-book</source>
+        <translation>Создать PDF из электронной книги</translation>
+    </message>
+    <message>
+        <source>E-books (*.epub)</source>
+        <translation>Электронные книги (*.epub)</translation>
+    </message>
+    <message>
+        <source>Convert to an e-book</source>
+        <translation>Преобразование в электронную книгу</translation>
+    </message>
+    <message>
+        <source>Converting to an e-book...</source>
+        <translation>Преобразование в электронную книгу...</translation>
+    </message>
+    <message>
+        <source>Most of this document is pictures without text, probably a scan, so the letters in the e-book cannot be made larger. Use Tools &gt; Recognize text (OCR) first, and convert again.</source>
+        <translation>Большая часть документа — изображения без текста, вероятно, скан, поэтому буквы в книге нельзя увеличить. Сначала выполните Инструменты &gt; Распознать текст (OCR) и преобразуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.docx *.xlsx *.pptx *.epub *.csv *.txt);;All files (*)</source>
+        <translation>Документы (*.pdf *.docx *.xlsx *.pptx *.epub *.csv *.txt);;Все файлы (*)</translation>
     </message>
     <message>
         <source>A document that is being written</source>
@@ -5039,10 +5095,6 @@ Take the words out of it, and write a new document from them? The PDF itself doe
         <translation>Файлы Word, Excel и PowerPoint (*.doc *.docx *.rtf *.odt *.txt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Все файлы (*)</translation>
     </message>
     <message>
-        <source>Documents (*.pdf *.docx *.xlsx *.pptx *.csv *.txt);;All files (*)</source>
-        <translation>Документы (*.pdf *.docx *.xlsx *.pptx *.csv *.txt);;Все файлы (*)</translation>
-    </message>
-    <message>
         <source>Folder for the Markdown files</source>
         <translation>Папка для файлов Markdown</translation>
     </message>
@@ -5113,10 +5165,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
     <message>
         <source>Open a file</source>
         <translation>Открыть файл</translation>
-    </message>
-    <message>
-        <source>PDF, Word, Excel, PowerPoint or pictures</source>
-        <translation>PDF, Word, Excel, PowerPoint или изображения</translation>
     </message>
     <message>
         <source>Change words and paragraphs in a PDF</source>
@@ -5714,10 +5762,6 @@ Is Ollama installed and running? Or choose Claude.</source>
     <message>
         <source>How Yeria looks: classic, office, notebook, wooden desk, colourful - light, dark or soft</source>
         <translation>Как выглядит Yeria: классическая, офисная, тетрадь, деревянный стол, яркая — светлая, тёмная или мягкая</translation>
-    </message>
-    <message>
-        <source>All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)</source>
-        <translation>Все поддерживаемые файлы (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;Файлы PDF (*.pdf);;Файлы Word, Excel и PowerPoint (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Изображения (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;Все файлы (*)</translation>
     </message>
     <message>
         <source>My signature: place your handwritten signature on the page</source>
@@ -8247,6 +8291,22 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Yeria внутри Word</translation>
     </message>
     <message>
+        <source>E-books (EPUB)</source>
+        <translation>Электронные книги (EPUB)</translation>
+    </message>
+    <message>
+        <source>Convert &gt; PDF to an e-book makes a book for a phone or an e-reader, with chapters, contents and footnotes. An e-book opens in Yeria like any file, becomes a PDF, and can go on to Word.</source>
+        <translation>Преобразование &gt; PDF в электронную книгу готовит книгу для телефона или электронной книги: с главами, содержанием и сносками. Электронная книга открывается в Yeria как любой файл, становится PDF, и её можно преобразовать в Word.</translation>
+    </message>
+    <message>
+        <source>Better Hebrew and English together</source>
+        <translation>Иврит и английский вместе — лучше</translation>
+    </message>
+    <message>
+        <source>Bold English words inside a Hebrew line stay in their order, and the number of a footnote stays beside its word when a PDF is converted.</source>
+        <translation>Выделенные английские слова в строке на иврите сохраняют порядок, а номер сноски остаётся рядом со своим словом при преобразовании PDF.</translation>
+    </message>
+    <message>
         <source>A guide</source>
         <translation>Руководство</translation>
     </message>
@@ -10560,6 +10620,43 @@ They are not seen on the page and are not printed. Without them the picture is o
     <message>
         <source>Table %1</source>
         <translation>Таблица %1</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub</name>
+    <message>
+        <source>There is no text in this e-book.</source>
+        <translation>В этой книге нет текста.</translation>
+    </message>
+    <message>
+        <source>Cannot open %1</source>
+        <translation>Не удалось открыть %1</translation>
+    </message>
+    <message>
+        <source>The e-book could not be turned into a PDF.</source>
+        <translation>Не удалось преобразовать книгу в PDF.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>Не удаётся записать %1</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub::Book</name>
+    <message>
+        <source>This is not an e-book (EPUB), or it is damaged.</source>
+        <translation>Это не электронная книга (EPUB), или файл повреждён.</translation>
+    </message>
+    <message>
+        <source>This e-book is protected against copying (DRM), and can be opened only in the program or the reader that it was bought for.</source>
+        <translation>Эта книга защищена от копирования (DRM) и открывается только в той программе или устройстве, для которых куплена.</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub::Writer</name>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>Не удаётся записать %1</translation>
     </message>
 </context>
 <context>

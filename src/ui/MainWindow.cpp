@@ -9,6 +9,7 @@
 #include "app/Speech.h"
 
 #include "core/Convert.h"
+#include "core/Epub.h"
 #include "core/RenderWorker.h"
 #include "core/WordAddin.h"
 #include "ui/PdfView.h"
@@ -1010,13 +1011,18 @@ void MainWindow::createMenus() {
     onTab(toExcel, [this](DocumentTab*) { convertPdfToExcel(); });
     QAction* toMd = act("file-description", tr("PDF to Markdown (.md)..."));
     onTab(toMd, [this](DocumentTab*) { convertPdfToMarkdown(); });
-    conv->addActions({toWord, toExcel, toMd});
+    QAction* toEpub = act("book", tr("PDF to an e-book (.epub)..."));
+    toEpub->setToolTip(tr("For a phone or an e-reader: the letters can be as large as you like, and the lines fit the screen"));
+    onTab(toEpub, [this](DocumentTab*) { convertPdfToEpub(); });
+    conv->addActions({toWord, toExcel, toEpub, toMd});
     conv->addSeparator();
     QAction* fromOffice = act("file-import", tr("Create PDF from Word, Excel or PowerPoint..."));
     connect(fromOffice, &QAction::triggered, this, &MainWindow::createPdfFromOffice);
+    QAction* fromEpub = act("book", tr("Create PDF from an e-book (EPUB)..."));
+    connect(fromEpub, &QAction::triggered, this, &MainWindow::createPdfFromEpub);
     QAction* filesMd = act("file-export", tr("Convert Word, Excel, PowerPoint or PDF files to Markdown..."));
     connect(filesMd, &QAction::triggered, this, &MainWindow::convertFilesToMarkdown);
-    conv->addActions({fromOffice, filesMd});
+    conv->addActions({fromOffice, fromEpub, filesMd});
 
     // ---- Protect
     QMenu* protect = menuBar()->addMenu(tr("P&rotect"));
@@ -1151,7 +1157,7 @@ void MainWindow::createMenus() {
         {rev, "pages.reverse"}, {nup, "pages.perSheet"}, {booklet, "pages.booklet"}, {hf, "pages.headerFooter"}, {bates, "pages.bates"},
         {wm, "pages.watermark"}, {fl, "pages.flatten"}, {list, "comment.list"}, {m_mySignatureAct, "comment.mySignature"},
         {m_stampAct, "comment.stamp"}, {m_proofAct, "comment.proofread"}, {prepare, "forms.prepare"}, {mine, "forms.myDetails"}, {toWord, "convert.toWord"}, {toExcel, "convert.toExcel"},
-        {toMd, "convert.toMarkdown"}, {fromOffice, "convert.fromOffice"}, {filesMd, "convert.filesToMarkdown"}, {enc, "protect.password"},
+        {toMd, "convert.toMarkdown"}, {fromOffice, "convert.fromOffice"}, {toEpub, "convert.toEpub"}, {fromEpub, "convert.fromEpub"}, {filesMd, "convert.filesToMarkdown"}, {enc, "protect.password"},
         {dec, "protect.removeSecurity"}, {findRedact, "protect.findAndRedact"}, {applyRedact, "protect.applyRedactions"}, {san, "protect.sanitize"},
         {signVis, "protect.sign"}, {signInv, "protect.signInvisibly"}, {verify, "protect.verify"}, {ids, "protect.idsFolder"},
         {accessAct, "tools.accessibility"}, {compareAct, "tools.compare"}, {ocr, "tools.ocr"}, {comp, "tools.compress"}, {batch, "tools.batch"},
@@ -1208,7 +1214,7 @@ void MainWindow::createWelcome() {
     const QColor view("#2a5bd7"), convert("#1d7a46"), pages("#7b3fb8"), secure("#b9400c"), tools("#0f6e66");
     using T = HomePage::Task;
     QVector<T> tasks{
-        {"folder-open", view, tr("Open a file"), tr("PDF, Word, Excel, PowerPoint or pictures"), [this] { openDialog(); }},
+        {"folder-open", view, tr("Open a file"), tr("PDF, Word, Excel, PowerPoint, an e-book or pictures"), [this] { openDialog(); }},
         {"pencil", view, tr("Write a document"), tr("A letter, a report, a form or a book, from the first word"), [this] { writeNew(); }},
         {"file-pencil", view, tr("Edit text"), tr("Change words and paragraphs in a PDF"),
          [this] { runOnPdf(tr("Edit text"), [](DocumentTab* t) { t->view()->setTool(PdfView::Tool::EditText); }); }},
@@ -1221,6 +1227,8 @@ void MainWindow::createWelcome() {
         {"file-import", convert, tr("Word or Excel to PDF"), tr("Also PowerPoint, through your Office"), [this] { createPdfFromOffice(); }},
         {"photo", convert, tr("Pictures to PDF"), tr("Scans and photos become one PDF"), [this] { createFromImages(); }},
         {"scan", convert, tr("Scan to PDF"), tr("Paper from the scanner, page after page"), [this] { scanToPdf(); }},
+        {"book", convert, tr("PDF to an e-book"), tr("EPUB, for a phone or an e-reader"),
+         [this] { runOnPdf(tr("PDF to an e-book"), [this](DocumentTab*) { convertPdfToEpub(); }); }},
         {"file-description", convert, tr("To Markdown"), tr("Text for AI tools and websites"), [this] { convertFilesToMarkdown(); }},
         {"accessible", tools, tr("Accessibility check"), tr("Make the document readable with a screen reader"),
          [this] { runOnPdf(tr("Accessibility check"), [](DocumentTab* t) { t->accessibilityCheck(); }); }},
@@ -1610,9 +1618,9 @@ void MainWindow::openData(const QByteArray& data, const QString& title) {
 
 void MainWindow::openDialog() {
     QStringList files = QFileDialog::getOpenFileNames(this, tr("Open"), Settings::instance().lastDirectory(),
-                                                      tr("All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp "
+                                                      tr("All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub "
                                                          "*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;"
-                                                         "PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;"
+                                                         "PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;E-books (*.epub);;"
                                                          "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)"));
     if (!files.isEmpty()) openFiles(files);
 }
@@ -1725,9 +1733,34 @@ void MainWindow::createPdfFromOffice() {
     if (!files.isEmpty()) openFiles(files);
 }
 
+void MainWindow::createPdfFromEpub() {
+    const QStringList files = QFileDialog::getOpenFileNames(this, tr("Create PDF from an e-book"), Settings::instance().lastDirectory(), tr("E-books (*.epub)"));
+    if (!files.isEmpty()) openFiles(files);
+}
+
+void MainWindow::convertPdfToEpub() {
+    DocumentTab* t = currentTab();
+    if (!t || !t->mayCopyOut()) return;
+    const QString path = saveTarget(this, tr("Convert to an e-book"), t, QStringLiteral(".epub"), tr("E-books (*.epub)"));
+    if (path.isEmpty()) return;
+    QString err;
+    int letters = 0;
+    PdfDocument* doc = t->doc();
+    const bool ok = runBusy(this, tr("Converting to an e-book..."), [&] { return epub::fromPdf(*doc, path, &err, {}, &letters); });
+    if (!ok) {
+        QMessageBox::warning(this, tr("Convert to an e-book"), err);
+        return;
+    }
+    if (letters < 20 * doc->pageCount())
+        QMessageBox::information(this, tr("Convert to an e-book"),
+                                 tr("Most of this document is pictures without text, probably a scan, so the letters in the e-book cannot be made larger. "
+                                    "Use Tools > Recognize text (OCR) first, and convert again."));
+    offerToOpen(this, tr("Convert to an e-book"), path);
+}
+
 void MainWindow::convertFilesToMarkdown() {
     const QStringList files = QFileDialog::getOpenFileNames(this, tr("Convert to Markdown"), Settings::instance().lastDirectory(),
-                                                            tr("Documents (*.pdf *.docx *.xlsx *.pptx *.csv *.txt);;All files (*)"));
+                                                            tr("Documents (*.pdf *.docx *.xlsx *.pptx *.epub *.csv *.txt);;All files (*)"));
     if (files.isEmpty()) return;
     Settings::instance().setLastDirectory(QFileInfo(files.first()).absolutePath());
     QString target;

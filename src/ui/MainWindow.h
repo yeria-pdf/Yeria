@@ -49,6 +49,8 @@ private slots:
     void openSearchResult(const QString& path, int page, const QString& query);
     void convertPdfToMarkdown();
     void createPdfFromOffice();
+    void convertPdfToEpub();
+    void createPdfFromEpub();
     void convertFilesToMarkdown();
     void toggleWordAddin();
     void offerWordAddin();

@@ -27,6 +27,7 @@ void registerApp() {
     cls.setValue(".pdf/OpenWithProgids/" + id, QString());
     cls.setValue("Applications/yeria.exe/shell/open/command/.", open);
     cls.setValue("Applications/yeria.exe/SupportedTypes/.pdf", QString());
+    cls.setValue("Applications/yeria.exe/SupportedTypes/.epub", QString());  // (offered in "Open with", no more than that)
     // "Edit with Yeria" on the right-click menu of every PDF, whichever program opens them
     const QString verb = QStringLiteral("SystemFileAssociations/.pdf/shell/Yeria.Edit");
     cls.setValue(verb + "/MUIVerb", QCoreApplication::translate("yeria", "Edit with Yeria"));

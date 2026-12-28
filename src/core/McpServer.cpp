@@ -8,6 +8,7 @@
 #include "core/Compare.h"
 #include "core/Compose.h"
 #include "core/Convert.h"
+#include "core/Epub.h"
 #include "core/FolderSearch.h"
 
 #include "core/Exporter.h"
@@ -165,12 +166,16 @@ QJsonArray McpServer::toolList() const {
                  {{"path", path}, {"password", password}, {"pages", pages}, {"max_chars", prop("integer", "Truncate output (default 200000)")}},
                  {"path"}, true);
     t << toolDef("convert_to_markdown", "Convert to Markdown",
-                 "Convert a document to Markdown text: PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV or text. "
+                 "Convert a document to Markdown text: PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), e-book (.epub), CSV or text. "
                  "Keeps headings, lists and tables; Hebrew and other right-to-left text come out in reading order.",
                  {{"path", prop("string", "Document path")}, {"password", password}, {"max_chars", prop("integer", "Truncate output (default 200000)")},
                   {"output", prop("string", "Optional .md file to write (the text is still returned)")}, {"overwrite", overwrite}},
                  {"path"}, true);
     t << toolDef("pdf_to_word", "Convert PDF to Word", "Convert a PDF to an editable Word document (.docx) with headings, lists and pictures.",
+                 {{"path", path}, {"password", password}, {"pages", pages}, {"output", output}, {"overwrite", overwrite}},
+                 {"path", "output"}, false);
+    t << toolDef("pdf_to_epub", "Convert PDF to an e-book", "Convert a PDF to an EPUB 3 e-book: chapters, contents, pictures, tables and footnotes; the text flows. "
+                 "A scan has to be recognized first (pdf_ocr).",
                  {{"path", path}, {"password", password}, {"pages", pages}, {"output", output}, {"overwrite", overwrite}},
                  {"path", "output"}, false);
     t << toolDef("pdf_to_excel", "Convert PDF tables to Excel",
@@ -249,7 +254,7 @@ QJsonArray McpServer::toolList() const {
                  {"folder", "query"}, true);
     t << toolDef("office_to_pdf", "Office file to PDF",
                  "Convert a Word, Excel or PowerPoint file (doc, docx, rtf, odt, xls, xlsx, csv, ppt, pptx ...) to PDF using the "
-                 "installed Microsoft Office (or LibreOffice).",
+                 "installed Microsoft Office (or LibreOffice), or an e-book (epub), which needs neither.",
                  {{"path", prop("string", "Office file path")}, {"output", output}, {"overwrite", overwrite}}, {"path", "output"}, false);
     t << toolDef("pdf_search", "Search text", "Find text in a PDF; returns page numbers and context.",
                  {{"path", path}, {"password", password}, {"query", prop("string", "Text to find")},
@@ -386,7 +391,7 @@ QJsonObject McpServer::callTool(const QString& name, const QJsonObject& a) {
             if (d->isEncrypted()) {
                 constexpr unsigned long modify = 1u << 3, copy = 1u << 4, annotate = 1u << 5, fill = 1u << 8, assemble = 1u << 10;
                 static const QHash<QString, unsigned long> needs{
-                    {"pdf_extract_text", copy}, {"convert_to_markdown", copy}, {"pdf_to_word", copy}, {"pdf_to_excel", copy}, {"pdf_to_pdfa", copy},
+                    {"pdf_extract_text", copy}, {"convert_to_markdown", copy}, {"pdf_to_word", copy}, {"pdf_to_epub", copy}, {"pdf_to_excel", copy}, {"pdf_to_pdfa", copy},
                     {"pdf_export_images", copy}, {"pdf_translate", copy}, {"pdf_list_paragraphs", copy}, {"pdf_extract_pages", copy}, {"pdf_split", copy},
                     {"pdf_replace_text", modify}, {"pdf_redact_text", modify}, {"pdf_watermark", modify}, {"pdf_header_footer", modify},
                     {"pdf_prepare_form", modify}, {"pdf_set_metadata", modify}, {"pdf_ocr", modify}, {"pdf_sanitize", modify},
@@ -470,6 +475,14 @@ QJsonObject McpServer::callTool(const QString& name, const QJsonObject& a) {
             QString err;
             if (!convert::pdfToDocx(*d, out, &err, a.contains("pages") ? pageList(*d) : QList<int>())) throw ToolError(err);
             return textResult(QStringLiteral("Saved %1").arg(out));
+        }
+        if (name == "pdf_to_epub") {
+            auto d = openDoc(inPath());
+            const QString out = outPath();
+            QString err;
+            int letters = 0;
+            if (!epub::fromPdf(*d, out, &err, a.contains("pages") ? pageList(*d) : QList<int>(), &letters)) throw ToolError(err);
+            return textResult(QStringLiteral("Saved %1").arg(out) + (letters < 20 ? QStringLiteral(" (only pictures: this is a scan, use pdf_ocr first)") : QString()));
         }
         if (name == "pdf_to_excel") {
             auto d = openDoc(inPath());

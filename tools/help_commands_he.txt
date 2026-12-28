@@ -99,8 +99,10 @@ forms.prepare|טפסים|הכנת טופס אוטומטית|
 tool.formField|טפסים|הוספת שדה טופס|
 convert.toWord|המרה|המרה לוורד|
 convert.toExcel|המרה|טבלאות מ-PDF ל-Excel (.xlsx)|
+convert.toEpub|המרה|PDF לספר אלקטרוני (.epub)|
 convert.toMarkdown|המרה|המרה ל-Markdown|
 convert.fromOffice|המרה|יצירת PDF מקובץ וורד, אקסל או פאוורפוינט|
+convert.fromEpub|המרה|יצירת PDF מספר אלקטרוני (EPUB)|
 convert.filesToMarkdown|המרה|המרת קובצי וורד, אקסל, פאוורפוינט או PDF ל-Markdown|
 protect.password|הגנה|הגנה בסיסמה|
 protect.removeSecurity|הגנה|הסרת אבטחה|

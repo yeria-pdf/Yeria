@@ -435,8 +435,8 @@ QString glued(QString t) {
 
 QString isolated(const QString& t) {
     if (!hasHebrew(t)) return t;
-    static const QRegularExpression piece(QStringLiteral("[A-Za-z0-9µΩ°±−+=×÷·≈≤≥<>½⅓⅔√π∞→%#@&][A-Za-z0-9µΩ°±−+=×÷·≈≤≥<>½⅓⅔√π∞→%–./'’_:,\\-#@&?~\\x{00A0}\\x{2060} ()]*[A-Za-z0-9µΩ°%)½⅓⅔∞+/]")),
-        foreign(QStringLiteral("[A-Za-zµΩ°=<>≈≤≥×÷±−+@]|\\d–\\d")), glued(QStringLiteral("[\\x{05D0}-\\x{05EA}]-$"));
+    static const QRegularExpression piece(QStringLiteral("[A-Za-z\\x{00C0}-\\x{024F}0-9µΩ°±−+=×÷·≈≤≥<>½⅓⅔√π∞→%#@&][A-Za-z\\x{00C0}-\\x{024F}0-9⁰¹²³⁴-⁹₀-₉µΩ°±−+=×÷·≈≤≥<>½⅓⅔√π∞→%–./'’_:,\\-#@&?~\\x{00A0}\\x{2060} ()]*[A-Za-z\\x{00C0}-\\x{024F}0-9⁰¹²³⁴-⁹₀-₉µΩ°%)½⅓⅔∞+/]")),
+        foreign(QStringLiteral("[A-Za-z\\x{00C0}-\\x{024F}µΩ°=<>≈≤≥×÷±−+@]|\\d–\\d")), glued(QStringLiteral("[\\x{05D0}-\\x{05EA}]-$"));
     QString out;
     qsizetype at = 0;
     for (auto it = piece.globalMatch(t); it.hasNext();) {
@@ -454,6 +454,40 @@ QString isolated(const QString& t) {
         at = a + g.size();
     }
     return out + QStringView(t).mid(at);
+}
+
+// The texts of a paragraph with these signs. A word with one bold letter, and foreign words of which only one is bold, are
+// one piece all the same.
+QStringList isolated(const Spans& spans) {
+    QStringList out;
+    for (const Span& x : spans) out << (x.kind == Span::Text ? glued(x.text) : QString());
+    for (int i = 0; i < spans.size(); ++i) {
+        int e = i;
+        QString all;
+        while (e < spans.size() && spans[e].kind == Span::Text) all += out[e++];
+        if (e == i) continue;
+        const QString marked = isolated(all);
+        if (marked.size() != all.size()) {
+            qsizetype k = 0;  // in `all`
+            int span = i;
+            qsizetype left = out[span].size();
+            QString now;
+            for (const QChar c : marked) {
+                const bool sign = k >= all.size() || all[k] != c;
+                // (the sign that closes belongs to the letter before it, and the one that opens to the letter after it)
+                while (left == 0 && span + 1 < e && !(sign && c == kPdi)) {
+                    out[span] = std::exchange(now, {});
+                    left = out[++span].size();
+                }
+                now += c;
+                if (!sign) ++k, --left;
+            }
+            out[span] = now;
+            for (++span; span < e; ++span) out[span].clear();
+        }
+        i = e;
+    }
+    return out;
 }
 
 // ------------------------------------------------------------------ what is put on the pages
@@ -733,7 +767,10 @@ private:
             s += QChar(0x00A0);
             laid->atoms << a;
         };
-        for (const Span& x : spans) {
+        const QStringList said = m_rtl ? isolated(spans) : QStringList();
+        for (int i = 0; i < spans.size(); ++i) {
+            const Span& x = spans[i];
+            const QString words = x.kind != Span::Text ? QString() : m_rtl ? said[i] : glued(x.text);
             // (many Hebrew fonts have no slanted letters, and some no bold ones)
             if (line > 0 && x.kind == Span::Text && (x.look.italic || x.look.bold) && !x.text.trimmed().isEmpty()) {
                 const QFont f = fontOf(st, x.look);
@@ -748,9 +785,9 @@ private:
             switch (x.kind) {
             case Span::Text: {
                 const int from = int(s.size());
-                if (x.link.isEmpty()) put(m_rtl ? isolated(glued(x.text)) : glued(x.text), x.look);
+                if (x.link.isEmpty()) put(words, x.look);
                 else {
-                    put(m_rtl ? isolated(glued(x.text)) : glued(x.text), x.look, false, x.ref.isEmpty() ? m_accent : QColor());
+                    put(words, x.look, false, x.ref.isEmpty() ? m_accent : QColor());
                     laid->links << std::make_tuple(from, int(s.size()), x.link, x.text);
                 }
                 break;

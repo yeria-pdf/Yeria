@@ -41,6 +41,13 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.5"),
+         {
+             {"book", WhatsNewDialog::tr("E-books (EPUB)"),
+              WhatsNewDialog::tr("Convert > PDF to an e-book makes a book for a phone or an e-reader, with chapters, contents and footnotes. An e-book opens in Yeria like any file, becomes a PDF, and can go on to Word.")},
+             {"file-text", WhatsNewDialog::tr("Better Hebrew and English together"),
+              WhatsNewDialog::tr("Bold English words inside a Hebrew line stay in their order, and the number of a footnote stays beside its word when a PDF is converted.")},
+         }},
         {QStringLiteral("0.2.4"),
          {
              {"help", WhatsNewDialog::tr("A guide"),

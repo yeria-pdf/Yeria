@@ -75,6 +75,7 @@ BatchDialog::BatchDialog(QWidget* parent) : QDialog(parent) {
     add("archive", tr("Archive copy (PDF/A)"), {"pdf_to_pdfa", tr(" - archive"), "pdf"});
     add("file-text", tr("Convert to Word"), {"pdf_to_word", QString(), "docx"});
     add("table-export", tr("Tables to Excel"), {"pdf_to_excel", QString(), "xlsx"});
+    add("book", tr("Convert to an e-book (EPUB)"), {"pdf_to_epub", QString(), "epub"});
     add("text-recognition", tr("Recognize text in scans (OCR)"), {"pdf_ocr", tr(" - searchable"), "pdf"});
     add("accessible", tr("Make accessible (automatic fixes)"), {"pdf_accessibility_check", tr(" - accessible"), "pdf"});
     add("list-numbers", tr("Add page numbers"), {"pdf_header_footer", tr(" - numbered"), "pdf"});
@@ -82,7 +83,7 @@ BatchDialog::BatchDialog(QWidget* parent) : QDialog(parent) {
     add("lock", tr("Protect with a password"), {"pdf_encrypt", tr(" - protected"), "pdf"});
     add("eraser", tr("Remove hidden information"), {"pdf_sanitize", tr(" - clean"), "pdf"});
     add("wand", tr("Prepare forms automatically"), {"pdf_prepare_form", tr(" - fillable"), "pdf"});
-    add("file-import", tr("Word, Excel or PowerPoint to PDF"), {"office_to_pdf", QString(), "pdf", true});
+    add("file-import", tr("Word, Excel, PowerPoint or EPUB to PDF"), {"office_to_pdf", QString(), "pdf", true});
     form->addRow(tr("&2. What to do:"), m_action);
 
     // options of some actions
@@ -155,7 +156,7 @@ BatchDialog::BatchDialog(QWidget* parent) : QDialog(parent) {
     connect(addFilesBtn, &QPushButton::clicked, this, [this] {
         const QStringList files = QFileDialog::getOpenFileNames(
             this, tr("Add files"), Settings::instance().lastDirectory(),
-            tr("PDF, Word, Excel and PowerPoint files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;All files (*)"));
+            tr("PDF, Word, Excel, PowerPoint and EPUB files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub);;All files (*)"));
         addFiles(files);
     });
     connect(addFolderBtn, &QPushButton::clicked, this, [this] {

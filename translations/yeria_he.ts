@@ -1268,6 +1268,10 @@ Enter the password to open it:</source>
         <translation>טבלאות לאקסל</translation>
     </message>
     <message>
+        <source>Convert to an e-book (EPUB)</source>
+        <translation>המרה לספר אלקטרוני (EPUB)</translation>
+    </message>
+    <message>
         <source>Recognize text in scans (OCR)</source>
         <translation>זיהוי טקסט בסריקות (OCR)</translation>
     </message>
@@ -1324,8 +1328,12 @@ Enter the password to open it:</source>
         <translation> - למילוי</translation>
     </message>
     <message>
-        <source>Word, Excel or PowerPoint to PDF</source>
-        <translation>וורד, אקסל או פאוורפוינט ל-PDF</translation>
+        <source>Word, Excel, PowerPoint or EPUB to PDF</source>
+        <translation>וורד, אקסל, פאוורפוינט או EPUB ל-PDF</translation>
+    </message>
+    <message>
+        <source>PDF, Word, Excel, PowerPoint and EPUB files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub);;All files (*)</source>
+        <translation>קובצי PDF, וורד, אקסל, פאוורפוינט ו-EPUB (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub);;כל הקבצים (*)</translation>
     </message>
     <message>
         <source>&amp;2. What to do:</source>
@@ -1398,10 +1406,6 @@ Enter the password to open it:</source>
     <message>
         <source>Add files</source>
         <translation>הוספת קבצים</translation>
-    </message>
-    <message>
-        <source>PDF, Word, Excel and PowerPoint files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;All files (*)</source>
-        <translation>קובצי PDF, וורד, אקסל ופאוורפוינט (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;כל הקבצים (*)</translation>
     </message>
     <message>
         <source>Add a folder</source>
@@ -1844,8 +1848,8 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>בוחרים את הגרסה הקודמת ואת הגרסה החדשה של המסמך. יריעה תראה מה נוסף, מה נמחק ומה שונה בטקסט.</translation>
     </message>
     <message>
-        <source>Documents (*.pdf *.doc *.docx *.rtf *.odt);;PDF files (*.pdf);;All files (*)</source>
-        <translation>מסמכים (*.pdf *.doc *.docx *.rtf *.odt);;קובצי PDF (*.pdf);;כל הקבצים (*)</translation>
+        <source>Documents (*.pdf *.doc *.docx *.rtf *.odt *.epub);;PDF files (*.pdf);;All files (*)</source>
+        <translation>מסמכים (*.pdf *.doc *.docx *.rtf *.odt *.epub);;קובצי PDF (*.pdf);;כל הקבצים (*)</translation>
     </message>
     <message>
         <source>&amp;Older version:</source>
@@ -4728,6 +4732,18 @@ Continue?</source>
         <translation>שם, מספר זהות, כתובת וטלפון: כותבים פעם אחת, והם נכנסים לכל טופס</translation>
     </message>
     <message>
+        <source>PDF to an e-book (.epub)...</source>
+        <translation>PDF לספר אלקטרוני (.epub)...</translation>
+    </message>
+    <message>
+        <source>For a phone or an e-reader: the letters can be as large as you like, and the lines fit the screen</source>
+        <translation>לטלפון או לקורא ספרים: אפשר להגדיל את האותיות כמה שרוצים, והשורות מסתדרות לפי המסך</translation>
+    </message>
+    <message>
+        <source>Create PDF from an e-book (EPUB)...</source>
+        <translation>יצירת PDF מספר אלקטרוני (EPUB)...</translation>
+    </message>
+    <message>
         <source>P&amp;rotect</source>
         <translation>&amp;הגנה</translation>
     </message>
@@ -4808,12 +4824,24 @@ Continue?</source>
         <translation>אודות Qt</translation>
     </message>
     <message>
+        <source>PDF, Word, Excel, PowerPoint, an e-book or pictures</source>
+        <translation>PDF, וורד, אקסל, פאוורפוינט, ספר אלקטרוני או תמונות</translation>
+    </message>
+    <message>
         <source>Write a document</source>
         <translation>כתיבת מסמך</translation>
     </message>
     <message>
         <source>A letter, a report, a form or a book, from the first word</source>
         <translation>מכתב, דוח, טופס או ספר, מהמילה הראשונה</translation>
+    </message>
+    <message>
+        <source>PDF to an e-book</source>
+        <translation>PDF לספר אלקטרוני</translation>
+    </message>
+    <message>
+        <source>EPUB, for a phone or an e-reader</source>
+        <translation>EPUB, לטלפון או לקורא ספרים</translation>
     </message>
     <message>
         <source>Check before sending</source>
@@ -4842,6 +4870,34 @@ Continue?</source>
     <message>
         <source>Open</source>
         <translation>פתיחה</translation>
+    </message>
+    <message>
+        <source>All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;E-books (*.epub);;Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)</source>
+        <translation>כל הקבצים הנתמכים (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.epub *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;קובצי PDF (*.pdf);;קובצי וורד, אקסל ופאוורפוינט (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;ספרים אלקטרוניים (*.epub);;תמונות (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;כל הקבצים (*)</translation>
+    </message>
+    <message>
+        <source>Create PDF from an e-book</source>
+        <translation>יצירת PDF מספר אלקטרוני</translation>
+    </message>
+    <message>
+        <source>E-books (*.epub)</source>
+        <translation>ספרים אלקטרוניים (*.epub)</translation>
+    </message>
+    <message>
+        <source>Convert to an e-book</source>
+        <translation>המרה לספר אלקטרוני</translation>
+    </message>
+    <message>
+        <source>Converting to an e-book...</source>
+        <translation>ממיר לספר אלקטרוני...</translation>
+    </message>
+    <message>
+        <source>Most of this document is pictures without text, probably a scan, so the letters in the e-book cannot be made larger. Use Tools &gt; Recognize text (OCR) first, and convert again.</source>
+        <translation>רוב המסמך הזה הוא תמונות בלי טקסט, כנראה סריקה, ולכן אי אפשר להגדיל את האותיות בספר. כדאי להפעיל קודם כלים &gt; זיהוי טקסט (OCR), ולהמיר שוב.</translation>
+    </message>
+    <message>
+        <source>Documents (*.pdf *.docx *.xlsx *.pptx *.epub *.csv *.txt);;All files (*)</source>
+        <translation>מסמכים (*.pdf *.docx *.xlsx *.pptx *.epub *.csv *.txt);;כל הקבצים (*)</translation>
     </message>
     <message>
         <source>A document that is being written</source>
@@ -5000,10 +5056,6 @@ Take the words out of it, and write a new document from them? The PDF itself doe
         <translation>קובצי וורד, אקסל ופאוורפוינט (*.doc *.docx *.rtf *.odt *.txt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;כל הקבצים (*)</translation>
     </message>
     <message>
-        <source>Documents (*.pdf *.docx *.xlsx *.pptx *.csv *.txt);;All files (*)</source>
-        <translation>מסמכים (*.pdf *.docx *.xlsx *.pptx *.csv *.txt);;כל הקבצים (*)</translation>
-    </message>
-    <message>
         <source>Folder for the Markdown files</source>
         <translation>תיקייה לקובצי ה-Markdown</translation>
     </message>
@@ -5074,10 +5126,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
     <message>
         <source>Open a file</source>
         <translation>פתיחת קובץ</translation>
-    </message>
-    <message>
-        <source>PDF, Word, Excel, PowerPoint or pictures</source>
-        <translation>PDF, וורד, אקסל, פאוורפוינט או תמונות</translation>
     </message>
     <message>
         <source>Change words and paragraphs in a PDF</source>
@@ -5673,10 +5721,6 @@ Is Ollama installed and running? Or choose Claude.</source>
     <message>
         <source>How Yeria looks: classic, office, notebook, wooden desk, colourful - light, dark or soft</source>
         <translation>איך יריעה נראית: קלאסית, משרדית, מחברת, שולחן עץ, צבעונית - בהיר, כהה או עדין</translation>
-    </message>
-    <message>
-        <source>All supported files (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF files (*.pdf);;Word, Excel and PowerPoint files (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)</source>
-        <translation>כל הקבצים הנתמכים (*.pdf *.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;קובצי PDF (*.pdf);;קובצי וורד, אקסל ופאוורפוינט (*.doc *.docx *.rtf *.odt *.xls *.xlsx *.ods *.csv *.ppt *.pptx *.odp);;תמונות (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;כל הקבצים (*)</translation>
     </message>
     <message>
         <source>My signature: place your handwritten signature on the page</source>
@@ -8198,6 +8242,22 @@ Open them now? After checking them, save them as usual.</source>
         <translation>יריעה בתוך וורד</translation>
     </message>
     <message>
+        <source>E-books (EPUB)</source>
+        <translation>ספרים אלקטרוניים (EPUB)</translation>
+    </message>
+    <message>
+        <source>Convert &gt; PDF to an e-book makes a book for a phone or an e-reader, with chapters, contents and footnotes. An e-book opens in Yeria like any file, becomes a PDF, and can go on to Word.</source>
+        <translation>המרה &gt; PDF לספר אלקטרוני מכין ספר לטלפון או לקורא ספרים, עם פרקים, תוכן עניינים והערות שוליים. ספר אלקטרוני נפתח ביריעה כמו כל קובץ, נהיה PDF, ואפשר להמשיך ממנו לוורד.</translation>
+    </message>
+    <message>
+        <source>Better Hebrew and English together</source>
+        <translation>עברית ואנגלית ביחד, טוב יותר</translation>
+    </message>
+    <message>
+        <source>Bold English words inside a Hebrew line stay in their order, and the number of a footnote stays beside its word when a PDF is converted.</source>
+        <translation>מילים מודגשות באנגלית בתוך שורה בעברית נשארות בסדר שלהן, ומספר של הערת שוליים נשאר ליד המילה שלו כשממירים PDF.</translation>
+    </message>
+    <message>
         <source>A guide</source>
         <translation>מדריך</translation>
     </message>
@@ -10499,6 +10559,43 @@ They are not seen on the page and are not printed. Without them the picture is o
     <message>
         <source>Table %1</source>
         <translation>טבלה %1</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub</name>
+    <message>
+        <source>There is no text in this e-book.</source>
+        <translation>אין טקסט בספר הזה.</translation>
+    </message>
+    <message>
+        <source>Cannot open %1</source>
+        <translation>לא ניתן לפתוח את %1</translation>
+    </message>
+    <message>
+        <source>The e-book could not be turned into a PDF.</source>
+        <translation>לא הצלחנו להפוך את הספר ל-PDF.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>לא ניתן לכתוב את %1</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub::Book</name>
+    <message>
+        <source>This is not an e-book (EPUB), or it is damaged.</source>
+        <translation>זה לא ספר אלקטרוני (EPUB), או שהקובץ פגום.</translation>
+    </message>
+    <message>
+        <source>This e-book is protected against copying (DRM), and can be opened only in the program or the reader that it was bought for.</source>
+        <translation>הספר הזה מוגן מפני העתקה (DRM), ואפשר לפתוח אותו רק בתוכנה או בקורא הספרים שהוא נקנה עבורם.</translation>
+    </message>
+</context>
+<context>
+    <name>yeria::epub::Writer</name>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>לא ניתן לכתוב את %1</translation>
     </message>
 </context>
 <context>
