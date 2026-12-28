@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Yeria VERSION 0.2.5 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
+project(Yeria VERSION 0.2.6 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

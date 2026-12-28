@@ -1515,8 +1515,8 @@ Enter the password to open it:</source>
         <translation>נדרש שם</translation>
     </message>
     <message>
-        <source>The PIN must have at least 4 characters</source>
-        <translation>קוד ה-PIN חייב להכיל לפחות 4 תווים</translation>
+        <source>The PIN must have at least 6 characters</source>
+        <translation>קוד ה-PIN חייב להכיל לפחות 6 תווים</translation>
     </message>
 </context>
 <context>
@@ -2101,8 +2101,12 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>ארגון:</translation>
     </message>
     <message>
-        <source>PIN (min. 4 characters):</source>
-        <translation>קוד PIN (לפחות 4 תווים):</translation>
+        <source>PIN (min. 6 characters):</source>
+        <translation>קוד PIN (לפחות 6 תווים):</translation>
+    </message>
+    <message>
+        <source>The PIN must have at least 6 characters.</source>
+        <translation>קוד ה-PIN חייב להכיל לפחות 6 תווים.</translation>
     </message>
     <message>
         <source>Confirm PIN:</source>
@@ -2127,10 +2131,6 @@ To write one: select words and choose what to do with them (Comment menu, or the
     <message>
         <source>Enter your name.</source>
         <translation>הקלידו את שמכם.</translation>
-    </message>
-    <message>
-        <source>The PIN must have at least 4 characters.</source>
-        <translation>קוד ה-PIN חייב להכיל לפחות 4 תווים.</translation>
     </message>
     <message>
         <source>The PINs do not match.</source>
@@ -4852,6 +4852,30 @@ Continue?</source>
         <translation>מילים מוסתרות, הערות, שדות ריקים ושמות</translation>
     </message>
     <message>
+        <source>New versions</source>
+        <translation>גרסאות חדשות</translation>
+    </message>
+    <message>
+        <source>Should Yeria look for new versions?</source>
+        <translation>שיריעה תבדוק אם יש גרסאות חדשות?</translation>
+    </message>
+    <message>
+        <source>Once a day it asks the site GitHub for the number of the latest version. As on any site, GitHub sees the network address (IP) of your computer. Nothing about you or your documents is sent. You can change this later in Edit &gt; Preferences.</source>
+        <translation>פעם ביום היא שואלת את האתר GitHub מה מספר הגרסה האחרונה. כמו בכל אתר, GitHub רואה את כתובת הרשת (IP) של המחשב. שום דבר עליכם או על המסמכים לא נשלח. אפשר לשנות את זה אחר כך בעריכה &gt; הגדרות.</translation>
+    </message>
+    <message>
+        <source>Yes, tell me about new versions</source>
+        <translation>כן, להודיע לי על גרסאות חדשות</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>לא</translation>
+    </message>
+    <message>
+        <source>Claude, or another AI program connected to Yeria (the text of the document is sent to the company that runs it)</source>
+        <translation>Claude, או תוכנת AI אחרת שמחוברת ליריעה (הטקסט של המסמך נשלח לחברה שמפעילה אותה)</translation>
+    </message>
+    <message>
         <source>Clear list</source>
         <translation>ניקוי הרשימה</translation>
     </message>
@@ -4956,6 +4980,10 @@ Take the words out of it, and write a new document from them? The PDF itself doe
     <message>
         <source>The clipboard contains no text or image.</source>
         <translation>הלוח אינו מכיל טקסט או תמונה.</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;What is this?&lt;/b&gt; AI programs such as Claude, Gemini (Antigravity) or Cursor can read, search, merge, split, sign-check and convert your PDFs with Yeria's tools, when you ask them to.&lt;/p&gt;&lt;p&gt;Click &lt;b&gt;Connect&lt;/b&gt; next to your program, then close it and open it again. That is all: nothing has to keep running, the AI program opens Yeria by itself when it needs it.&lt;/p&gt;&lt;p&gt;For safety Yeria only reaches your Documents, Desktop and Downloads folders, never changes the original files, and cannot sign in your name.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Please note:&lt;/b&gt; the text of the documents that the AI program reads may be sent to the company that runs it. Check its terms before you use it with confidential documents.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;מה זה?&lt;/b&gt; תוכנות בינה מלאכותית כמו Claude,‏ Gemini ‏(Antigravity) או Cursor יכולות לקרוא, לחפש, לאחד, לפצל, לבדוק חתימות ולהמיר את קובצי ה-PDF שלך בעזרת הכלים של יריעה, כשמבקשים מהן.&lt;/p&gt;&lt;p&gt;לוחצים &lt;b&gt;חיבור&lt;/b&gt; ליד התוכנה שלך, סוגרים אותה ופותחים מחדש. זהו: שום דבר לא צריך לרוץ כל הזמן, תוכנת ה-AI פותחת את יריעה בעצמה כשהיא צריכה.&lt;/p&gt;&lt;p&gt;לביטחונך, יריעה מגיעה רק לתיקיות מסמכים, שולחן העבודה והורדות, אף פעם לא משנה את הקבצים המקוריים, ולא יכולה לחתום בשמך.&lt;/p&gt;&lt;p&gt;&lt;b&gt;שימו לב:&lt;/b&gt; הטקסט של המסמכים שתוכנת ה-AI קוראת עשוי להישלח לחברה שמפעילה אותה. כדאי לבדוק את התנאים שלה לפני שמשתמשים בה עם מסמכים סודיים.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -5575,10 +5603,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
         <translation>חיבור תוכנות בינה מלאכותית ליריעה</translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;What is this?&lt;/b&gt; AI programs such as Claude, Gemini (Antigravity) or Cursor can read, search, merge, split, sign-check and convert your PDFs with Yeria's tools, when you ask them to.&lt;/p&gt;&lt;p&gt;Click &lt;b&gt;Connect&lt;/b&gt; next to your program, then close it and open it again. That is all: nothing has to keep running, the AI program opens Yeria by itself when it needs it.&lt;/p&gt;&lt;p&gt;For safety Yeria only reaches your Documents, Desktop and Downloads folders, never changes the original files, and cannot sign in your name.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;מה זה?&lt;/b&gt; תוכנות בינה מלאכותית כמו Claude,‏ Gemini ‏(Antigravity) או Cursor יכולות לקרוא, לחפש, לאחד, לפצל, לבדוק חתימות ולהמיר את קובצי ה-PDF שלך בעזרת הכלים של יריעה, כשמבקשים מהן.&lt;/p&gt;&lt;p&gt;לוחצים &lt;b&gt;חיבור&lt;/b&gt; ליד התוכנה שלך, סוגרים אותה ופותחים מחדש. זהו: שום דבר לא צריך לרוץ כל הזמן, תוכנת ה-AI פותחת את יריעה בעצמה כשהיא צריכה.&lt;/p&gt;&lt;p&gt;לביטחונך, יריעה מגיעה רק לתיקיות מסמכים, שולחן העבודה והורדות, אף פעם לא משנה את הקבצים המקוריים, ולא יכולה לחתום בשמך.&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>Connected</source>
         <translation>מחובר</translation>
     </message>
@@ -5661,10 +5685,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
     <message>
         <source>Who translates?</source>
         <translation>מי מתרגם?</translation>
-    </message>
-    <message>
-        <source>Claude, or another AI program connected to Yeria (nothing heavy runs on this computer)</source>
-        <translation>Claude, או תוכנת AI אחרת שמחוברת ליריעה (שום דבר כבד לא רץ במחשב הזה)</translation>
     </message>
     <message>
         <source>The AI on this computer (Ollama: private, but it uses the graphics card for some minutes)</source>
@@ -7415,16 +7435,16 @@ Open them now? After checking them, save them as usual.</source>
         <translation>שימוש בתקן PAdES (תקן אירופי, מומלץ)</translation>
     </message>
     <message>
-        <source>Add a trusted timestamp (requires internet)</source>
-        <translation>הוספת חותמת זמן מהימנה (נדרש אינטרנט)</translation>
-    </message>
-    <message>
         <source>Timestamp server:</source>
         <translation>שרת חותמת זמן:</translation>
     </message>
     <message>
-        <source>Certify document (author signature)</source>
-        <translation>אישור המסמך (חתימת מחבר)</translation>
+        <source>Add a timestamp from an outside server (requires internet)</source>
+        <translation>הוספת חותמת זמן משרת חיצוני (נדרש אינטרנט)</translation>
+    </message>
+    <message>
+        <source>Lock the document against changes (author signature)</source>
+        <translation>נעילת המסמך לשינויים (חתימת מחבר)</translation>
     </message>
     <message>
         <source>No changes allowed</source>
@@ -7632,8 +7652,8 @@ Open them now? After checking them, save them as usual.</source>
         <translation>זמן החתימה</translation>
     </message>
     <message>
-        <source>Trusted timestamp</source>
-        <translation>חותמת זמן מהימנה</translation>
+        <source>Timestamp from an outside server</source>
+        <translation>חותמת זמן משרת חיצוני</translation>
     </message>
     <message>
         <source>Reason</source>
@@ -7684,12 +7704,12 @@ Open them now? After checking them, save them as usual.</source>
         <translation>נוספו שינויים לאחר החתימה. השתמשו ב"הצגת הגרסה החתומה" כדי לראות על מה חתמו.</translation>
     </message>
     <message>
-        <source>Certification</source>
-        <translation>אישור מסמך</translation>
-    </message>
-    <message>
         <source>Allowed changes level %1</source>
         <translation>רמת שינויים מותרת %1</translation>
+    </message>
+    <message>
+        <source>Locked against changes</source>
+        <translation>נעול לשינויים</translation>
     </message>
     <message>
         <source>Show certificate</source>
@@ -8240,6 +8260,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>יריעה בתוך וורד</translation>
+    </message>
+    <message>
+        <source>Your privacy, said clearly</source>
+        <translation>פרטיות, במילים ברורות</translation>
+    </message>
+    <message>
+        <source>Yeria looks for new versions only if you agree, and says when text may leave the computer: when you connect an AI program such as Claude.</source>
+        <translation>יריעה בודקת אם יש גרסה חדשה רק אם הסכמתם, ואומרת מתי טקסט עשוי לצאת מהמחשב: כשמחברים תוכנת AI כמו Claude.</translation>
+    </message>
+    <message>
+        <source>Clearer words about signatures</source>
+        <translation>ניסוחים ברורים יותר בחתימה</translation>
+    </message>
+    <message>
+        <source>"Lock the document against changes" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.</source>
+        <translation>"נעילת המסמך לשינויים" אומרת מה היא עושה, ומזהה דיגיטלי חדש צריך קוד PIN של 6 תווים לפחות. מזהים שכבר יש לכם ממשיכים לעבוד.</translation>
     </message>
     <message>
         <source>E-books (EPUB)</source>

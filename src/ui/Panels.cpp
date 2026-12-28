@@ -702,7 +702,7 @@ void SignaturePanel::showDetails(int index) {
     row(tr("Certificate"), s.signerSubject);
     row(tr("Issued by"), s.issuer);
     row(tr("Signing time"), QLocale().toString(s.signingTime, QLocale::LongFormat));
-    if (s.hasTimestamp) row(tr("Trusted timestamp"), QLocale().toString(s.timestampTime, QLocale::LongFormat));
+    if (s.hasTimestamp) row(tr("Timestamp from an outside server"), QLocale().toString(s.timestampTime, QLocale::LongFormat));
     row(tr("Reason"), s.reason);
     row(tr("Location"), s.location);
     row(tr("Format"), s.subFilter);
@@ -711,7 +711,7 @@ void SignaturePanel::showDetails(int index) {
     if (s.certificateTrusted && s.revocationUnknown) row(tr("Cancelled?"), tr("It was not checked whether the certificate was cancelled"));
     row(tr("Coverage"), s.coversWholeDocument ? tr("The signature covers the entire document")
                                              : tr("Changes were added after signing. Use \"View signed version\" to see what was signed."));
-    if (s.isCertification) row(tr("Certification"), tr("Allowed changes level %1").arg(s.docMdpPermission));
+    if (s.isCertification) row(tr("Locked against changes"), tr("Allowed changes level %1").arg(s.docMdpPermission));
     html += QStringLiteral("</table>");
     tb->setHtml(html);
     lay->addWidget(tb);

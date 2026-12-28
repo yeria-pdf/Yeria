@@ -764,11 +764,12 @@ int main(int argc, char** argv) {
     // ---- signatures
     QString pfx = out.filePath("test-id.pfx");
     QFile::remove(pfx);
-    check(Certificate::createSelfSigned(QStringLiteral("ישראל ישראלי"), "test@example.com", "Yeria Test", "1234", 2, pfx, &err), "create self-signed ID " + err);
+    check(Certificate::createSelfSigned(QStringLiteral("ישראל ישראלי"), "test@example.com", "Yeria Test", "123456", 2, pfx, &err), "create self-signed ID " + err);
+    check(!Certificate::createSelfSigned(QStringLiteral("א"), {}, {}, "12345", 2, out.filePath("short.pfx"), nullptr), "a short PIN is refused");
     Certificate cert = Certificate::fromPfx(pfx, "wrong", &err);
     check(cert.isNull(), "wrong PIN rejected");
     err.clear();
-    cert = Certificate::fromPfx(pfx, "1234", &err);
+    cert = Certificate::fromPfx(pfx, "123456", &err);
     check(!cert.isNull(), "open ID with PIN " + err);
     if (!cert.isNull()) {
         SignOptions so;
@@ -828,12 +829,12 @@ int main(int argc, char** argv) {
                 const QString id = out.filePath(QStringLiteral("side-%1.pfx").arg(k));
                 QFile::remove(id);
                 const QString name = k == 0 ? QStringLiteral("שר האוצר והקינוחים") : QStringLiteral("נציבת המכרות");
-                Certificate::createSelfSigned(name, "test@example.com", k == 0 ? QStringLiteral("ממלכת אפרסמונה") : QStringLiteral("הרפובליקה של צפון-שם"), "1234", 2, id, &err);
+                Certificate::createSelfSigned(name, "test@example.com", k == 0 ? QStringLiteral("ממלכת אפרסמונה") : QStringLiteral("הרפובליקה של צפון-שם"), "123456", 2, id, &err);
                 SignOptions o;
                 o.page = job[2].toInt();
                 o.viewRect = QRectF(job[3 + k].section(' ', 0, 0).toDouble(), job[3 + k].section(' ', 1).toDouble(), 150, 44);
                 o.reason = QStringLiteral("חתימה על ההסכם");
-                doc = signPdf(doc, Certificate::fromPfx(id, "1234", &err), o, &err);
+                doc = signPdf(doc, Certificate::fromPfx(id, "123456", &err), o, &err);
             }
             QFile f3(job[1]);
             f3.open(QIODevice::WriteOnly);

@@ -67,6 +67,7 @@ private slots:
     void batchFiles();
     void translateDocument();
     void askToBeDefault();
+    void askAboutUpdates();
     bool closeTab(int index);
     void onTabChanged();
     void updateActions();

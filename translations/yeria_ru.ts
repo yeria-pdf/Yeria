@@ -1525,8 +1525,8 @@ Enter the password to open it:</source>
         <translation>Требуется имя</translation>
     </message>
     <message>
-        <source>The PIN must have at least 4 characters</source>
-        <translation>PIN-код должен содержать не менее 4 символов</translation>
+        <source>The PIN must have at least 6 characters</source>
+        <translation>PIN-код должен содержать не менее 6 символов</translation>
     </message>
 </context>
 <context>
@@ -2114,8 +2114,12 @@ To write one: select words and choose what to do with them (Comment menu, or the
         <translation>Организация:</translation>
     </message>
     <message>
-        <source>PIN (min. 4 characters):</source>
-        <translation>PIN-код (не менее 4 символов):</translation>
+        <source>PIN (min. 6 characters):</source>
+        <translation>PIN-код (не менее 6 символов):</translation>
+    </message>
+    <message>
+        <source>The PIN must have at least 6 characters.</source>
+        <translation>PIN-код должен содержать не менее 6 символов.</translation>
     </message>
     <message>
         <source>Confirm PIN:</source>
@@ -2140,10 +2144,6 @@ To write one: select words and choose what to do with them (Comment menu, or the
     <message>
         <source>Enter your name.</source>
         <translation>Введите ваше имя.</translation>
-    </message>
-    <message>
-        <source>The PIN must have at least 4 characters.</source>
-        <translation>PIN-код должен содержать не менее 4 символов.</translation>
     </message>
     <message>
         <source>The PINs do not match.</source>
@@ -4891,6 +4891,30 @@ Continue?</source>
         <translation>Скрытые слова, примечания, пустые поля и имена</translation>
     </message>
     <message>
+        <source>New versions</source>
+        <translation>Новые версии</translation>
+    </message>
+    <message>
+        <source>Should Yeria look for new versions?</source>
+        <translation>Проверять, есть ли новые версии Yeria?</translation>
+    </message>
+    <message>
+        <source>Once a day it asks the site GitHub for the number of the latest version. As on any site, GitHub sees the network address (IP) of your computer. Nothing about you or your documents is sent. You can change this later in Edit &gt; Preferences.</source>
+        <translation>Раз в день она спрашивает у сайта GitHub номер последней версии. Как и любой сайт, GitHub видит сетевой адрес (IP) компьютера. Ничего о вас и ваших документах не отправляется. Это можно изменить позже: Правка &gt; Настройки.</translation>
+    </message>
+    <message>
+        <source>Yes, tell me about new versions</source>
+        <translation>Да, сообщать о новых версиях</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>Claude, or another AI program connected to Yeria (the text of the document is sent to the company that runs it)</source>
+        <translation>Claude или другая программа ИИ, подключённая к Yeria (текст документа отправляется компании, которая её ведёт)</translation>
+    </message>
+    <message>
         <source>Clear list</source>
         <translation>Очистить список</translation>
     </message>
@@ -4995,6 +5019,10 @@ Take the words out of it, and write a new document from them? The PDF itself doe
     <message>
         <source>The clipboard contains no text or image.</source>
         <translation>Буфер обмена не содержит текста или изображения.</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;What is this?&lt;/b&gt; AI programs such as Claude, Gemini (Antigravity) or Cursor can read, search, merge, split, sign-check and convert your PDFs with Yeria's tools, when you ask them to.&lt;/p&gt;&lt;p&gt;Click &lt;b&gt;Connect&lt;/b&gt; next to your program, then close it and open it again. That is all: nothing has to keep running, the AI program opens Yeria by itself when it needs it.&lt;/p&gt;&lt;p&gt;For safety Yeria only reaches your Documents, Desktop and Downloads folders, never changes the original files, and cannot sign in your name.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Please note:&lt;/b&gt; the text of the documents that the AI program reads may be sent to the company that runs it. Check its terms before you use it with confidential documents.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Что это?&lt;/b&gt; Программы ИИ, такие как Claude, Gemini (Antigravity) или Cursor, могут читать, искать, объединять, разделять, проверять подписи и конвертировать ваши PDF с помощью инструментов Yeria, когда вы их об этом просите.&lt;/p&gt;&lt;p&gt;Нажмите &lt;b&gt;Подключить&lt;/b&gt; рядом с вашей программой, затем закройте и снова откройте её. Вот и всё: ничего не должно работать постоянно, программа ИИ сама открывает Yeria, когда нужно.&lt;/p&gt;&lt;p&gt;Для безопасности Yeria имеет доступ только к папкам «Документы», «Рабочий стол» и «Загрузки», никогда не изменяет исходные файлы и не может подписывать от вашего имени.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Обратите внимание:&lt;/b&gt; текст документов, которые читает программа ИИ, может быть отправлен компании, которая её ведёт. Проверьте её условия, прежде чем работать с конфиденциальными документами.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -5616,10 +5644,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
         <translation>Подключение программ ИИ к Yeria</translation>
     </message>
     <message>
-        <source>&lt;p&gt;&lt;b&gt;What is this?&lt;/b&gt; AI programs such as Claude, Gemini (Antigravity) or Cursor can read, search, merge, split, sign-check and convert your PDFs with Yeria's tools, when you ask them to.&lt;/p&gt;&lt;p&gt;Click &lt;b&gt;Connect&lt;/b&gt; next to your program, then close it and open it again. That is all: nothing has to keep running, the AI program opens Yeria by itself when it needs it.&lt;/p&gt;&lt;p&gt;For safety Yeria only reaches your Documents, Desktop and Downloads folders, never changes the original files, and cannot sign in your name.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;Что это?&lt;/b&gt; Программы ИИ, такие как Claude, Gemini (Antigravity) или Cursor, могут читать, искать, объединять, разделять, проверять подписи и конвертировать ваши PDF с помощью инструментов Yeria, когда вы их об этом просите.&lt;/p&gt;&lt;p&gt;Нажмите &lt;b&gt;Подключить&lt;/b&gt; рядом с вашей программой, затем закройте и снова откройте её. Вот и всё: ничего не должно работать постоянно, программа ИИ сама открывает Yeria, когда нужно.&lt;/p&gt;&lt;p&gt;Для безопасности Yeria имеет доступ только к папкам «Документы», «Рабочий стол» и «Загрузки», никогда не изменяет исходные файлы и не может подписывать от вашего имени.&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>Connected</source>
         <translation>Подключено</translation>
     </message>
@@ -5702,10 +5726,6 @@ In Word you will find a new "Yeria" tab with large buttons: open the document as
     <message>
         <source>Who translates?</source>
         <translation>Кто переводит?</translation>
-    </message>
-    <message>
-        <source>Claude, or another AI program connected to Yeria (nothing heavy runs on this computer)</source>
-        <translation>Claude или другая программа ИИ, подключённая к Yeria (на этом компьютере ничего тяжёлого не запускается)</translation>
     </message>
     <message>
         <source>The AI on this computer (Ollama: private, but it uses the graphics card for some minutes)</source>
@@ -7463,16 +7483,16 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Формат PAdES (европейский стандарт, рекомендуется)</translation>
     </message>
     <message>
-        <source>Add a trusted timestamp (requires internet)</source>
-        <translation>Добавить доверенную метку времени (нужен интернет)</translation>
-    </message>
-    <message>
         <source>Timestamp server:</source>
         <translation>Сервер меток времени:</translation>
     </message>
     <message>
-        <source>Certify document (author signature)</source>
-        <translation>Заверить документ (подпись автора)</translation>
+        <source>Add a timestamp from an outside server (requires internet)</source>
+        <translation>Добавить метку времени внешнего сервера (нужен интернет)</translation>
+    </message>
+    <message>
+        <source>Lock the document against changes (author signature)</source>
+        <translation>Запретить изменения документа (подпись автора)</translation>
     </message>
     <message>
         <source>No changes allowed</source>
@@ -7681,8 +7701,8 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Время подписания</translation>
     </message>
     <message>
-        <source>Trusted timestamp</source>
-        <translation>Доверенная метка времени</translation>
+        <source>Timestamp from an outside server</source>
+        <translation>Метка времени внешнего сервера</translation>
     </message>
     <message>
         <source>Reason</source>
@@ -7733,12 +7753,12 @@ Open them now? After checking them, save them as usual.</source>
         <translation>После подписания были внесены изменения. Используйте «Показать подписанную версию», чтобы увидеть подписанное.</translation>
     </message>
     <message>
-        <source>Certification</source>
-        <translation>Заверение</translation>
-    </message>
-    <message>
         <source>Allowed changes level %1</source>
         <translation>Уровень разрешённых изменений %1</translation>
+    </message>
+    <message>
+        <source>Locked against changes</source>
+        <translation>Защищён от изменений</translation>
     </message>
     <message>
         <source>Show certificate</source>
@@ -8289,6 +8309,22 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>Yeria внутри Word</translation>
+    </message>
+    <message>
+        <source>Your privacy, said clearly</source>
+        <translation>Конфиденциальность — ясными словами</translation>
+    </message>
+    <message>
+        <source>Yeria looks for new versions only if you agree, and says when text may leave the computer: when you connect an AI program such as Claude.</source>
+        <translation>Yeria проверяет новые версии только с вашего согласия и сообщает, когда текст может покинуть компьютер: при подключении программы ИИ, например Claude.</translation>
+    </message>
+    <message>
+        <source>Clearer words about signatures</source>
+        <translation>Более ясные слова о подписях</translation>
+    </message>
+    <message>
+        <source>"Lock the document against changes" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.</source>
+        <translation>«Запретить изменения документа» говорит, что происходит, а новому цифровому удостоверению нужен PIN-код не менее 6 символов. Существующие удостоверения продолжают работать.</translation>
     </message>
     <message>
         <source>E-books (EPUB)</source>

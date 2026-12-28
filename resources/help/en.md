@@ -131,7 +131,7 @@ Yes, with no advertisements and no paid version. The code is open, and everybody
 
 ### Are my documents sent anywhere?
 
-No. Everything is done on your computer. Once a day Yeria asks whether there is a new version; this can be turned off: {edit.preferences}.
+No, everything is done on your computer. If you agreed, once a day Yeria asks GitHub whether there is a new version; you can change this: {edit.preferences}. If you connected an AI program such as Claude, the text that it reads may be sent to the company that runs it.
 
 ### Why did Windows show a blue window during the installation?
 

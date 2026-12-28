@@ -280,6 +280,7 @@ MainWindow::MainWindow() {
         }
         if (!quiet) WhatsNewDialog::showOnce(this, oldUser);  // after installing, and after every update
         askToBeDefault();
+        if (!quiet) askAboutUpdates();
     });
     // a newer version: a button appears at the top (nothing opens by itself)
     m_updater = new Updater(this);
@@ -1283,6 +1284,23 @@ void MainWindow::askToBeDefault() {
     shell::openDefaultAppsSettings();
 }
 
+// Once: nothing goes to the network before the person said so
+void MainWindow::askAboutUpdates() {
+    if (Updater::asked()) return;
+    QMessageBox box(QMessageBox::Question, tr("New versions"), tr("Should Yeria look for new versions?"), QMessageBox::NoButton, this);
+    box.setInformativeText(tr("Once a day it asks the site GitHub for the number of the latest version. As on any site, GitHub sees the network address (IP) of your computer. "
+                              "Nothing about you or your documents is sent. You can change this later in Edit > Preferences."));
+    // (a line that ends with an English word lost a part of its last letter)
+    if (auto* words = box.findChild<QLabel*>(QStringLiteral("qt_msgbox_informativelabel"))) words->setContentsMargins(8, 0, 8, 0);
+    QPushButton* yes = box.addButton(tr("Yes, tell me about new versions"), QMessageBox::AcceptRole);
+    QPushButton* no = box.addButton(tr("No"), QMessageBox::RejectRole);
+    box.setDefaultButton(yes);
+    box.setEscapeButton(no);
+    box.exec();
+    Updater::setAutomatic(box.clickedButton() == yes);
+    if (Updater::automatic()) m_updater->checkIfDue();
+}
+
 // A copy of the document in another language (like DeepL or Acrobat): by an AI program connected to
 // Yeria (Claude ...: nothing heavy runs here), or by the AI on this computer (Ollama).
 void MainWindow::translateDocument() {
@@ -1300,7 +1318,7 @@ void MainWindow::translateDocument() {
     for (const auto& [shown, name] : langs) lang->addItem(shown, name);
     lay->addWidget(lang);
     lay->addWidget(new QLabel(tr("Who translates?"), &d));
-    auto* byClaude = new QRadioButton(tr("Claude, or another AI program connected to Yeria (nothing heavy runs on this computer)"), &d);
+    auto* byClaude = new QRadioButton(tr("Claude, or another AI program connected to Yeria (the text of the document is sent to the company that runs it)"), &d);
     auto* byLocal = new QRadioButton(tr("The AI on this computer (Ollama: private, but it uses the graphics card for some minutes)"), &d);
     byClaude->setChecked(true);
     lay->addWidget(byClaude);
@@ -2132,7 +2150,9 @@ void MainWindow::mcpSetup() {
                                "<p>Click <b>Connect</b> next to your program, then close it and open it again. That is all: nothing has to "
                                "keep running, the AI program opens Yeria by itself when it needs it.</p>"
                                "<p>For safety Yeria only reaches your Documents, Desktop and Downloads folders, never changes the original "
-                               "files, and cannot sign in your name.</p>"),
+                               "files, and cannot sign in your name.</p>"
+                               "<p><b>Please note:</b> the text of the documents that the AI program reads may be sent to the company that runs it. "
+                               "Check its terms before you use it with confidential documents.</p>"),
                             &d);
     info->setWordWrap(true);
     info->setTextFormat(Qt::RichText);

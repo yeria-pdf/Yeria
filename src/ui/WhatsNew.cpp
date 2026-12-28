@@ -41,6 +41,13 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.6"),
+         {
+             {"lock", WhatsNewDialog::tr("Your privacy, said clearly"),
+              WhatsNewDialog::tr("Yeria looks for new versions only if you agree, and says when text may leave the computer: when you connect an AI program such as Claude.")},
+             {"signature", WhatsNewDialog::tr("Clearer words about signatures"),
+              WhatsNewDialog::tr("\"Lock the document against changes\" says what it does, and a new digital ID needs a PIN of at least 6 characters. IDs that you already have go on working.")},
+         }},
         {QStringLiteral("0.2.5"),
          {
              {"book", WhatsNewDialog::tr("E-books (EPUB)"),

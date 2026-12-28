@@ -252,7 +252,7 @@ CreateIdDialog::CreateIdDialog(QWidget* parent) : QDialog(parent) {
     f->addRow(tr("Full name:"), m_name);
     f->addRow(tr("E-mail:"), m_email);
     f->addRow(tr("Organization:"), m_org);
-    f->addRow(tr("PIN (min. 4 characters):"), m_pin);
+    f->addRow(tr("PIN (min. 6 characters):"), m_pin);
     f->addRow(tr("Confirm PIN:"), m_pin2);
     f->addRow(tr("Valid for:"), m_years);
     lay->addLayout(f);
@@ -274,8 +274,8 @@ void CreateIdDialog::accept() {
         QMessageBox::warning(this, windowTitle(), tr("Enter your name."));
         return;
     }
-    if (m_pin->text().size() < 4) {
-        QMessageBox::warning(this, windowTitle(), tr("The PIN must have at least 4 characters."));
+    if (m_pin->text().size() < 6) {
+        QMessageBox::warning(this, windowTitle(), tr("The PIN must have at least 6 characters."));
         return;
     }
     if (m_pin->text() != m_pin2->text()) {
@@ -355,13 +355,13 @@ SignDialog::SignDialog(QWidget* parent, bool hasVisibleRect) : QDialog(parent), 
     m_pades = new QCheckBox(tr("Use PAdES format (European standard, recommended)"), advBox);
     m_pades->setChecked(Settings::instance().raw().value("sign/pades", true).toBool());
     af->addRow(m_pades);
-    m_timestamp = new QCheckBox(tr("Add a trusted timestamp (requires internet)"), advBox);
+    m_timestamp = new QCheckBox(tr("Add a timestamp from an outside server (requires internet)"), advBox);
     m_timestamp->setChecked(Settings::instance().raw().value("sign/timestamp", false).toBool());
     af->addRow(m_timestamp);
     m_tsa = new QLineEdit(Settings::instance().raw().value("sign/tsa", "http://timestamp.digicert.com").toString(), advBox);
     m_tsa->setLayoutDirection(Qt::LeftToRight);
     af->addRow(tr("Timestamp server:"), m_tsa);
-    m_certify = new QCheckBox(tr("Certify document (author signature)"), advBox);
+    m_certify = new QCheckBox(tr("Lock the document against changes (author signature)"), advBox);
     af->addRow(m_certify);
     m_certifyLevel = new QComboBox(advBox);
     m_certifyLevel->addItem(tr("No changes allowed"), 1);

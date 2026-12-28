@@ -25,7 +25,8 @@ public:
 
     explicit Updater(QObject* parent = nullptr);
 
-    static bool automatic();  // the setting
+    static bool automatic();  // the setting: off until the person was asked
+    static bool asked();
     static void setAutomatic(bool on);
     // A newer version known from an earlier check (not one the person chose to skip)
     static Release known();

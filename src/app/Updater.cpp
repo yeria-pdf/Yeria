@@ -36,7 +36,8 @@ static bool trusted(const QUrl& u) {
 
 Updater::Updater(QObject* parent) : QObject(parent) {}
 
-bool Updater::automatic() { return Settings::instance().raw().value("update/automatic", true).toBool(); }
+bool Updater::automatic() { return Settings::instance().raw().value("update/automatic", false).toBool(); }
+bool Updater::asked() { return Settings::instance().raw().contains("update/automatic"); }
 void Updater::setAutomatic(bool on) { Settings::instance().raw().setValue("update/automatic", on); }
 
 Updater::Release Updater::known() {
