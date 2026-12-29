@@ -65,7 +65,7 @@ A scan is a picture, so nothing in it can be found or copied. {tools.ocr} reads 
 
 - **PDF to Word:** {convert.toWord}.
 - **Tables to Excel:** {convert.toExcel}. Numbers stay numbers.
-- **Word, Excel or PowerPoint to PDF:** {convert.fromOffice}. Office has to be installed.
+- **Word, Excel or PowerPoint to PDF:** {convert.fromOffice}. A Word file (docx) opens without Office too, but may look a little different. Excel and PowerPoint need Office or LibreOffice.
 - **Pictures to PDF:** {file.fromImages}.
 - **PDF to an e-book (EPUB):** {convert.toEpub}. For reading on a phone or an e-reader: the letters can be made larger, and the lines fit the screen. A scan needs text recognition first.
 - **An e-book to PDF:** {convert.fromEpub}, or simply open the file. For Word, go on from there with "PDF to Word". A book that is protected against copying (DRM) does not open.

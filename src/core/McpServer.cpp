@@ -707,8 +707,9 @@ QJsonObject McpServer::callTool(const QString& name, const QJsonObject& a) {
             const QString in = inPath();
             const QString out = outPath();
             QString err;
-            if (!convert::officeToPdf(in, out, &err)) throw ToolError(err);
-            return textResult(QStringLiteral("Saved %1").arg(out));
+            bool own = false;
+            if (!convert::officeToPdf(in, out, &err, 180000, &own)) throw ToolError(err);
+            return textResult(QStringLiteral("Saved %1").arg(out) + (own ? QStringLiteral(" (without Office: all the words, but the look may differ)") : QString()));
         }
         if (name == "pdf_search") {
             auto d = openDoc(inPath());

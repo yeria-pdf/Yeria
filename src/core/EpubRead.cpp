@@ -43,6 +43,7 @@ struct Run {
     bool bold = false, italic = false, underline = false, raised = false, lowered = false;
     QString link;   // "https://..." or "file#place" in the book
     QString image;  // a file in the book, instead of a text
+    double width = 0;  // of the picture, when it is said: millimetres
 };
 
 struct Part {
@@ -55,6 +56,7 @@ struct Part {
     QStringList ids;      // the places in the book that it is known by: "file#place"
     QString file;         // that it is in
     QString image, alt;
+    double width = 0;
     struct Cell {
         QVector<Run> runs;
         int cols = 1, rows = 1;
@@ -382,6 +384,7 @@ private:
                 const QTextImageFormat i = c.toImageFormat();
                 const QString alt = c.property(QTextFormat::ImageAltText).toString().simplified();
                 r.image = cleanPath(file, i.name());
+                r.width = i.width() > 0 ? i.width() * 25.4 / 96 : 0;
                 r.text = alt;
                 if (!alt.isEmpty() && alt.size() <= 3 && b.length() > 4) r.image.clear();  // (a first letter that is drawn)
                 for (int k = 0; k < f.length(); ++k) out << r;
@@ -410,7 +413,7 @@ private:
             const auto style = l->format().style();
             p.kind = Part::Item;
             p.level = std::clamp(l->format().indent() - 1, 0, 4);
-            const int n = l->itemNumber(b) + 1;
+            const int n = l->itemNumber(b) + std::max(0, l->format().start());
             const bool letters = (style == QTextListFormat::ListLowerAlpha || style == QTextListFormat::ListUpperAlpha) && n <= 26;
             p.marker = style > QTextListFormat::ListDecimal ? QStringLiteral("-") : letters ? QString(QChar((style == QTextListFormat::ListLowerAlpha ? 'a' : 'A') + n - 1)) + '.' : QStringLiteral("%1.").arg(n);
         } else if (f.headingLevel() > 0) p.kind = Part::Heading, p.level = std::min(f.headingLevel(), 4);
@@ -446,6 +449,7 @@ private:
             q.kind = Part::Picture;
             q.file = file;
             q.image = r.image;
+            q.width = r.width;
             q.alt = r.text;
             if (first) q.ids = ids;
             first = false;
@@ -919,7 +923,7 @@ QString toSource(const QString& path, const QString& dir, QString* error) {
         case Part::Rule: add(QStringLiteral("---")); break;
         case Part::Space: add(QStringLiteral("[space 5mm]")); break;
         case Part::Contents: add(QStringLiteral("[toc]")); break;
-        case Part::Picture: add(pictureLine(p.image, p.alt, p.image == book.cover ? QStringLiteral("200mm") : QString())); break;
+        case Part::Picture: add(pictureLine(p.image, p.alt, p.image == book.cover ? QStringLiteral("200mm") : p.width > 1 ? QString::number(p.width, 'f', 1) + QStringLiteral("mm") : QString())); break;
         case Part::Heading: {
             QString words = written(p.runs, book, false, true).replace('\n', QLatin1String("<br>"));
             QStringList o;
@@ -978,13 +982,16 @@ bool toPdf(const QString& path, const QString& outPdf, QString* error) {
     }
     QTemporaryDir dir;
     const QString source = toSource(path, dir.path(), error);
-    if (source.isEmpty()) return false;
+    return !source.isEmpty() && write(source, dir.path(), outPdf, error);
+}
+
+bool write(const QString& source, const QString& dir, const QString& outPdf, QString* error) {
     compose::Options o;
-    o.baseDir = dir.path();
+    o.baseDir = dir;
     o.byName = true;
     const compose::Result r = compose::write(source, o);
     if (!r.ok()) {
-        if (error) *error = tr("The e-book could not be turned into a PDF.") + (r.problems.isEmpty() ? QString() : QStringLiteral("\n\n") + r.problems.first().text);
+        if (error) *error = tr("The file could not be turned into a PDF.") + (r.problems.isEmpty() ? QString() : QStringLiteral("\n\n") + r.problems.first().text);
         return false;
     }
     // (a book has hundreds of pages, and the notes about them take more room than the words)

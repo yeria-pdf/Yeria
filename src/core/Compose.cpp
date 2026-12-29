@@ -701,6 +701,9 @@ private:
         f = embeddable(f);
         f.setPointSizeF(std::clamp(k.size > 0 ? k.size : st.size, 1.0, 400.0));
         f.setUnderline(k.underline);
+        // ("ti" and "ff" as one sign: it is lost when the words are searched, copied or read aloud)
+        f.setFeature(QFont::Tag("liga"), 0);
+        f.setFeature(QFont::Tag("clig"), 0);
         return f;
     }
 

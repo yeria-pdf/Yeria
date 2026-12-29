@@ -22,5 +22,12 @@ QString toSource(const QString& path, const QString& dir, QString* error = nullp
 bool toPdf(const QString& path, const QString& outPdf, QString* error = nullptr);
 QString toMarkdown(const QString& path, QString* error = nullptr);
 
+// A source of core/Compose.h, typeset into a file; its pictures are in `dir`
+bool write(const QString& source, const QString& dir, const QString& outPdf, QString* error = nullptr);
+
+// ---- core/DocxRead.cpp: a Word file (.docx) without Office
+bool docxToPdf(const QString& path, const QString& outPdf, QString* error = nullptr);
+qint64 docxLetters(const QString& path);  // how many it has (a picture counts as one); -1: it cannot be read
+
 }  // namespace epub
 }  // namespace yeria

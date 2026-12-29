@@ -41,6 +41,11 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.8"),
+         {
+             {"file-import", WhatsNewDialog::tr("Word files open without Word"),
+              WhatsNewDialog::tr("When Word is not on the computer, or gives back an empty page, Yeria reads the .docx file by itself: text, tables, pictures and footnotes. The pages may look a little different.")},
+         }},
         {QStringLiteral("0.2.6"),
          {
              {"lock", WhatsNewDialog::tr("Your privacy, said clearly"),

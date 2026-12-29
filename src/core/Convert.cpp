@@ -1956,6 +1956,7 @@ QStringList officeSuffixes() {
 }
 
 static QString libreOffice() {
+    if (qEnvironmentVariableIsSet("YERIA_TEST_NO_OFFICE")) return {};
     for (const QString& base : {qEnvironmentVariable("ProgramFiles"), qEnvironmentVariable("ProgramFiles(x86)")}) {
         const QString p = base + QStringLiteral("/LibreOffice/program/soffice.exe");
         if (!base.isEmpty() && QFileInfo::exists(p)) return p;
@@ -1964,6 +1965,7 @@ static QString libreOffice() {
 }
 
 static bool msOffice(OfficeApp app) {
+    if (qEnvironmentVariableIsSet("YERIA_TEST_NO_OFFICE")) return false;
     const char* prog = app == OfficeApp::Word ? "Word.Application" : app == OfficeApp::Excel ? "Excel.Application" : "PowerPoint.Application";
     QSettings reg(QStringLiteral("HKEY_CLASSES_ROOT\\%1\\CLSID").arg(QLatin1String(prog)), QSettings::NativeFormat);
     return !reg.value(QStringLiteral("Default")).toString().isEmpty();
@@ -1971,7 +1973,57 @@ static bool msOffice(OfficeApp app) {
 
 bool officeAvailable(OfficeApp app) { return app != OfficeApp::None && (msOffice(app) || !libreOffice().isEmpty()); }
 
-bool officeToPdf(const QString& in, const QString& outPdf, QString* error, int timeoutMs) {
+// Not one mark on any of its pages
+static bool isBlank(const QString& pdf) {
+    PdfDocument::OpenStatus st;
+    auto d = PdfDocument::open(pdf, {}, &st);
+    if (!d) return true;
+    for (int p = 0; p < d->pageCount(); ++p) {
+        if (!d->pageText(p).trimmed().isEmpty()) return false;
+        const QImage i = d->render(p, 0.7).convertToFormat(QImage::Format_ARGB32);
+        for (int y = 0; y < i.height(); ++y) {
+            const QRgb* l = reinterpret_cast<const QRgb*>(i.constScanLine(y));
+            if (std::any_of(l, l + i.width(), [](QRgb c) { return qAlpha(c) > 20 && qGray(c) < 245; })) return false;
+        }
+    }
+    return true;
+}
+
+static bool byOffice(const QString& in, const QString& outPdf, QString* error, int timeoutMs);
+
+bool officeToPdf(const QString& in, const QString& outPdf, QString* error, int timeoutMs, bool* ownReading) {
+    if (ownReading) *ownReading = false;
+    const QFileInfo fi(in);
+    if (fi.exists() && fi.size() == 0) {  // (Word opens such a file as a new, empty document)
+        if (error) *error = tr("The file is empty (0 bytes). Perhaps it was not downloaded to the end: download it again.");
+        return false;
+    }
+    const QString kind = fi.suffix().toLower();
+    const bool docx = kind == QLatin1String("docx") || kind == QLatin1String("docm");
+    QString why;
+    const bool done = byOffice(in, outPdf, &why, timeoutMs);
+    if (done && (officeAppFor(in) != OfficeApp::Word || !isBlank(outPdf))) return true;
+    // Office is not there, or it made an empty page of a file that has something in it
+    const qint64 letters = docx ? epub::docxLetters(in) : -1;
+    if (letters > 0 && !why.contains(tr("The file is protected with a password. Open it in Office, remove the password and try again."))) {
+        const QString own = outPdf + QStringLiteral(".own.pdf");
+        const bool read = epub::docxToPdf(in, own) && !isBlank(own);
+        if (read) QFile::remove(outPdf);
+        const bool put = read && QFile::rename(own, outPdf);
+        QFile::remove(own);
+        if (put) {
+            if (ownReading) *ownReading = true;
+            return true;
+        }
+    }
+    if (done && docx) return true;  // (it is really empty)
+    if (done) why = tr("Word gave back an empty page. Open the file in Word, and if it is not empty there, save it as .docx and try again.");
+    QFile::remove(outPdf);
+    if (error) *error = why;
+    return false;
+}
+
+static bool byOffice(const QString& in, const QString& outPdf, QString* error, int timeoutMs) {
     if (QFileInfo(in).suffix().compare(QLatin1String("epub"), Qt::CaseInsensitive) == 0) return epub::toPdf(in, outPdf, error);  // (needs no Office)
     const OfficeApp app = officeAppFor(in);
     if (app == OfficeApp::None) {
@@ -1993,7 +2045,10 @@ $ErrorActionPreference = 'Stop'
 $in = $env:YERIA_IN; $out = $env:YERIA_OUT; $kind = $env:YERIA_KIND
 switch ($kind) {
   'word' {
+    $before = @(Get-Process winword -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
     $app = New-Object -ComObject Word.Application
+    $mine = @(Get-Process winword -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | ForEach-Object { $_.Id })
+    if ($mine.Count -eq 1) { [Console]::Out.WriteLine('pid:' + $mine[0]); [Console]::Out.Flush() }
     $app.Visible = $false; $app.DisplayAlerts = 0
     $was = $app.AutomationSecurity; $app.AutomationSecurity = 3
     try {
@@ -2060,7 +2115,13 @@ switch ($kind) {
                  {QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
                   QStringLiteral("-EncodedCommand"), QString::fromLatin1(utf16.toBase64())});
         const bool finished = ps.waitForFinished(timeoutMs);
-        if (!finished) ps.kill();
+        if (!finished) {
+            static const QRegularExpression pid(QStringLiteral("pid:(\\d+)"));
+            const auto m = pid.match(QString::fromLatin1(ps.readAllStandardOutput()));
+            ps.kill();
+            ps.waitForFinished(3000);
+            if (m.hasMatch()) QProcess::execute(QStringLiteral("taskkill"), {QStringLiteral("/F"), QStringLiteral("/PID"), m.captured(1)});  // (the one that was started here, with no window)
+        }
         if (finished && ps.exitCode() == 0 && QFileInfo(outPdf).size() > 0) return true;
         if (error) {
             QString msg = QString::fromLocal8Bit(ps.readAllStandardError()).trimmed();

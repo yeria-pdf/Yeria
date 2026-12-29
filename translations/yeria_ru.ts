@@ -2422,6 +2422,10 @@ Remove the security (with the owner password) to make changes.</source>
         <translation>Панель подписей</translation>
     </message>
     <message>
+        <source>The text of this document can be opened for writing, and changed freely.</source>
+        <translation>Текст этого документа можно открыть для правки и свободно менять.</translation>
+    </message>
+    <message>
         <source>This document contains form fields you can fill in.</source>
         <translation>Документ содержит поля формы, которые можно заполнить.</translation>
     </message>
@@ -2582,20 +2586,12 @@ Make it anyway?</source>
         <translation>Продолжить писать</translation>
     </message>
     <message>
-        <source>This document was written in Yeria, and its text can be opened and changed</source>
-        <translation>Этот документ написан в Yeria, его текст можно открыть и изменить</translation>
-    </message>
-    <message>
         <source>Fill in my details...</source>
         <translation>Заполнить мои данные...</translation>
     </message>
     <message>
         <source>Name, ID number, address and phone: written once, and put into every form</source>
         <translation>Имя, номер удостоверения, адрес и телефон: записать один раз и вставлять в любую форму</translation>
-    </message>
-    <message>
-        <source>This document was written in Yeria, and its text can be opened and changed.</source>
-        <translation>Этот документ написан в Yeria, его текст можно открыть и изменить.</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -4929,6 +4925,10 @@ Continue?</source>
     <message>
         <source>Page %1 of %2</source>
         <translation>Страница %1 из %2</translation>
+    </message>
+    <message>
+        <source>Word is not on this computer, or did not manage to convert the file, so Yeria read it by itself. The text, tables and pictures are here, but the pages may look a little different from Word.</source>
+        <translation>Word не установлен на этом компьютере или не смог преобразовать файл, поэтому Yeria прочитала его сама. Текст, таблицы и изображения здесь, но страницы могут немного отличаться от Word.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -8311,6 +8311,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>Yeria внутри Word</translation>
     </message>
     <message>
+        <source>Word files open without Word</source>
+        <translation>Файлы Word открываются и без Word</translation>
+    </message>
+    <message>
+        <source>When Word is not on the computer, or gives back an empty page, Yeria reads the .docx file by itself: text, tables, pictures and footnotes. The pages may look a little different.</source>
+        <translation>Если Word не установлен или возвращает пустую страницу, Yeria сама читает файл .docx: текст, таблицы, изображения и сноски. Страницы могут немного отличаться.</translation>
+    </message>
+    <message>
         <source>Your privacy, said clearly</source>
         <translation>Конфиденциальность — ясными словами</translation>
     </message>
@@ -10622,6 +10630,14 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>Не удалось открыть %1</translation>
     </message>
     <message>
+        <source>The file is empty (0 bytes). Perhaps it was not downloaded to the end: download it again.</source>
+        <translation>Файл пуст (0 байт). Возможно, он загрузился не до конца: загрузите его ещё раз.</translation>
+    </message>
+    <message>
+        <source>Word gave back an empty page. Open the file in Word, and if it is not empty there, save it as .docx and try again.</source>
+        <translation>Word вернул пустую страницу. Откройте файл в Word и, если там он не пуст, сохраните его как .docx и попробуйте снова.</translation>
+    </message>
+    <message>
         <source>This file type cannot be converted to PDF.</source>
         <translation>Этот тип файлов нельзя преобразовать в PDF.</translation>
     </message>
@@ -10669,8 +10685,8 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>Не удалось открыть %1</translation>
     </message>
     <message>
-        <source>The e-book could not be turned into a PDF.</source>
-        <translation>Не удалось преобразовать книгу в PDF.</translation>
+        <source>The file could not be turned into a PDF.</source>
+        <translation>Не удалось преобразовать файл в PDF.</translation>
     </message>
     <message>
         <source>Cannot write %1</source>

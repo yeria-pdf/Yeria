@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Yeria VERSION 0.2.7 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
+project(Yeria VERSION 0.2.8 DESCRIPTION "Yeria - open source PDF editor" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,6 +80,7 @@ add_library(yeria_core STATIC
     src/core/FormDetect.cpp
     src/core/Convert.cpp
     src/core/EpubRead.cpp
+    src/core/DocxRead.cpp
     src/core/EpubWrite.cpp
     src/core/Compare.cpp
     src/core/Accessibility.cpp

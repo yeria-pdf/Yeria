@@ -1407,6 +1407,21 @@ int main(int argc, char** argv) {
             const QString back = convert::docxToMarkdown(docx, &cerr);
             check(back.contains(QStringLiteral("- פריט שני ברשימה")) && back.contains(QStringLiteral("2. שלב שני")) && back.contains(QStringLiteral("סוף המסמך.")),
                   "Word to Markdown reads the converted file");
+            // without Office: Yeria reads the .docx by itself
+            {
+                const QString own = out.filePath("convert-own.pdf"), none = out.filePath("none.docx");
+                check(epub::docxToPdf(docx, own, &cerr), "a Word file to PDF without Office " + cerr);
+                auto od = PdfDocument::open(own, {}, &st);
+                const QString words = od ? od->readableText(0) : QString();
+                check(words.contains(QStringLiteral("פריט שני ברשימה")) && words.contains(QStringLiteral("English באמצע")) && words.contains(QStringLiteral("סוף המסמך.")), "and all its words are there");
+                QFile empty(none);
+                if (empty.open(QIODevice::WriteOnly)) empty.close();
+                QString why;
+                check(!convert::officeToPdf(none, own, &why) && !why.isEmpty(), "a file of 0 bytes is not a document, and that is said");
+                const compose::Result lig = compose::write(QStringLiteral("---\nlang: en\nfont: Calibri\n---\nIdentification of an entity, first office.\n"));
+                auto ld = PdfDocument::fromData(lig.pdf, {}, &st);
+                check(ld && ld->readableText(0).contains(QStringLiteral("Identification of an entity, first office.")), "letters that a font joins are not lost");
+            }
             // Microsoft Word itself: open the .docx and save it as PDF
             if (convert::officeAvailable(convert::OfficeApp::Word) && qEnvironmentVariableIsEmpty("YERIA_SKIP_OFFICE")) {
                 const QString pdf = out.filePath("convert-roundtrip.pdf");

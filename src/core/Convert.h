@@ -38,7 +38,8 @@ OfficeApp officeAppFor(const QString& path);  // by file type
 QStringList officeSuffixes();                 // files that can become PDF (without dots)
 bool officeAvailable(OfficeApp app);          // Microsoft Office or LibreOffice installed
 // Blocks until done (up to `timeoutMs`). Never modifies the input file.
-bool officeToPdf(const QString& in, const QString& outPdf, QString* error = nullptr, int timeoutMs = 180000);
+// ownReading: Office is not there or gave an empty page, and Yeria read the Word file itself: the words are all there, the look may differ
+bool officeToPdf(const QString& in, const QString& outPdf, QString* error = nullptr, int timeoutMs = 180000, bool* ownReading = nullptr);
 
 }  // namespace convert
 }  // namespace yeria

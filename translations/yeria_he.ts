@@ -2406,6 +2406,10 @@ Remove the security (with the owner password) to make changes.</source>
         <translation>חלונית החתימות</translation>
     </message>
     <message>
+        <source>The text of this document can be opened for writing, and changed freely.</source>
+        <translation>אפשר לפתוח את הטקסט של המסמך הזה לכתיבה, ולשנות אותו בחופשיות.</translation>
+    </message>
+    <message>
         <source>This document contains form fields you can fill in.</source>
         <translation>המסמך מכיל שדות טופס שניתן למלא.</translation>
     </message>
@@ -2564,20 +2568,12 @@ Make it anyway?</source>
         <translation>להמשיך לכתוב אותו</translation>
     </message>
     <message>
-        <source>This document was written in Yeria, and its text can be opened and changed</source>
-        <translation>המסמך נכתב ביריעה, ואפשר לפתוח את הטקסט שלו ולשנות אותו</translation>
-    </message>
-    <message>
         <source>Fill in my details...</source>
         <translation>מילוי הפרטים שלי...</translation>
     </message>
     <message>
         <source>Name, ID number, address and phone: written once, and put into every form</source>
         <translation>שם, מספר זהות, כתובת וטלפון: כותבים פעם אחת, והם נכנסים לכל טופס</translation>
-    </message>
-    <message>
-        <source>This document was written in Yeria, and its text can be opened and changed.</source>
-        <translation>המסמך נכתב ביריעה, ואפשר לפתוח את הטקסט שלו ולשנות אותו.</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -4890,6 +4886,10 @@ Continue?</source>
     <message>
         <source>Page %1 of %2</source>
         <translation>עמוד %1 מתוך %2</translation>
+    </message>
+    <message>
+        <source>Word is not on this computer, or did not manage to convert the file, so Yeria read it by itself. The text, tables and pictures are here, but the pages may look a little different from Word.</source>
+        <translation>וורד לא מותקן במחשב הזה, או שלא הצליח להמיר את הקובץ, ולכן יריעה קראה אותו בעצמה. הטקסט, הטבלאות והתמונות כאן, אבל העמודים יכולים להיראות קצת אחרת מאשר בוורד.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -8262,6 +8262,14 @@ Open them now? After checking them, save them as usual.</source>
         <translation>יריעה בתוך וורד</translation>
     </message>
     <message>
+        <source>Word files open without Word</source>
+        <translation>קובצי וורד נפתחים גם בלי וורד</translation>
+    </message>
+    <message>
+        <source>When Word is not on the computer, or gives back an empty page, Yeria reads the .docx file by itself: text, tables, pictures and footnotes. The pages may look a little different.</source>
+        <translation>כשוורד לא מותקן במחשב, או מחזיר דף ריק, יריעה קוראת את קובץ ה-docx בעצמה: טקסט, טבלאות, תמונות והערות שוליים. העמודים יכולים להיראות קצת אחרת.</translation>
+    </message>
+    <message>
         <source>Your privacy, said clearly</source>
         <translation>פרטיות, במילים ברורות</translation>
     </message>
@@ -10561,6 +10569,14 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>לא ניתן לפתוח את %1</translation>
     </message>
     <message>
+        <source>The file is empty (0 bytes). Perhaps it was not downloaded to the end: download it again.</source>
+        <translation>הקובץ ריק (0 בתים). אולי הוא לא ירד עד הסוף, וכדאי להוריד אותו שוב.</translation>
+    </message>
+    <message>
+        <source>Word gave back an empty page. Open the file in Word, and if it is not empty there, save it as .docx and try again.</source>
+        <translation>וורד החזיר דף ריק. כדאי לפתוח את הקובץ בוורד, ואם הוא לא ריק שם, לשמור אותו כ-docx ולנסות שוב.</translation>
+    </message>
+    <message>
         <source>This file type cannot be converted to PDF.</source>
         <translation>אי אפשר להמיר סוג קובץ כזה ל-PDF.</translation>
     </message>
@@ -10608,8 +10624,8 @@ They are not seen on the page and are not printed. Without them the picture is o
         <translation>לא ניתן לפתוח את %1</translation>
     </message>
     <message>
-        <source>The e-book could not be turned into a PDF.</source>
-        <translation>לא הצלחנו להפוך את הספר ל-PDF.</translation>
+        <source>The file could not be turned into a PDF.</source>
+        <translation>לא הצלחנו להפוך את הקובץ ל-PDF.</translation>
     </message>
     <message>
         <source>Cannot write %1</source>

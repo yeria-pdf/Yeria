@@ -1541,8 +1541,9 @@ static DocumentTab* openOfficeFile(MainWindow* w, const QString& path) {
     QDir().mkpath(tmpDir);
     const QString out = QDir(tmpDir).filePath(QStringLiteral("%1-%2.pdf").arg(QCoreApplication::applicationPid()).arg(QDateTime::currentMSecsSinceEpoch()));
     QString err;
+    bool own = false;
     const bool ok = runBusy(w, MainWindow::tr("Converting \"%1\" to PDF...").arg(QFileInfo(path).fileName()),
-                            [&] { return convert::officeToPdf(path, out, &err); });
+                            [&] { return convert::officeToPdf(path, out, &err, 180000, &own); });
     QByteArray data;
     if (ok) {
         QFile f(out);
@@ -1557,6 +1558,9 @@ static DocumentTab* openOfficeFile(MainWindow* w, const QString& path) {
     }
     doc->setSuggestedName(QFileInfo(path).completeBaseName());
     doc->setModified(true);
+    if (own)  // (once the document is seen)
+        QTimer::singleShot(300, w, [w] { QMessageBox::information(w, MainWindow::tr("Create PDF"), MainWindow::tr("Word is not on this computer, or did not manage to convert the file, so Yeria read it by itself. "
+                                                                                 "The text, tables and pictures are here, but the pages may look a little different from Word.")); });
     return new DocumentTab(std::move(doc), w);
 }
 

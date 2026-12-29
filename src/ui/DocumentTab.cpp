@@ -867,7 +867,7 @@ void DocumentTab::updateInfoBar() {
     const bool written = !m_hideWritten && !compose::sourceOf(*m_doc).isEmpty();
     if (written) {
         m_infoAction2->setText(tr("Go on writing it"));
-        m_infoAction2->setToolTip(tr("This document was written in Yeria, and its text can be opened and changed"));
+        m_infoAction2->setToolTip(tr("The text of this document can be opened for writing, and changed freely."));
         connect(m_infoAction2, &QPushButton::clicked, this, &DocumentTab::writeRequested);
     }
     if (m_doc->hasForm()) {
@@ -892,7 +892,7 @@ void DocumentTab::updateInfoBar() {
         return;
     }
     if (written) {
-        show(tr("This document was written in Yeria, and its text can be opened and changed."), QColor(225, 235, 255));
+        show(tr("The text of this document can be opened for writing, and changed freely."), QColor(225, 235, 255));
         m_infoAction2->show();
         m_infoAction1->setCheckable(false);
         m_infoAction1->setText(tr("Hide"));

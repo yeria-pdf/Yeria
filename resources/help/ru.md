@@ -62,7 +62,7 @@
 
 - **PDF в Word:** {convert.toWord}.
 - **Таблицы в Excel:** {convert.toExcel}. Числа остаются числами.
-- **Word, Excel или PowerPoint в PDF:** {convert.fromOffice}. Должен быть установлен Office.
+- **Word, Excel или PowerPoint в PDF:** {convert.fromOffice}. Файл Word (docx) откроется и без Office, но может выглядеть немного иначе. Для Excel и PowerPoint нужен Office или LibreOffice.
 - **Изображения в PDF:** {file.fromImages}.
 - **PDF в электронную книгу (EPUB):** {convert.toEpub}. Для чтения на телефоне или в электронной книге: буквы можно увеличить, а строки подстраиваются под экран. Скан сначала нужно распознать.
 - **Электронная книга в PDF:** {convert.fromEpub}, или просто откройте файл. Чтобы получить Word, продолжите оттуда. Книга с защитой от копирования (DRM) не откроется.
