@@ -41,6 +41,11 @@ struct Version {
 // The newest first. In plain words: what a person can do now, and where it is.
 static QList<Version> releases() {
     return {
+        {QStringLiteral("0.2.9"),
+         {
+             {"printer", WhatsNewDialog::tr("Printing only the pages you want"),
+              WhatsNewDialog::tr("A new print window: all the pages, only the page that is open, or the numbers that you write. It says how many pages will be printed, and shows them.")},
+         }},
         {QStringLiteral("0.2.8"),
          {
              {"file-import", WhatsNewDialog::tr("Word files open without Word"),

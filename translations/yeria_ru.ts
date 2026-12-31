@@ -6866,6 +6866,113 @@ Open it in your browser?</source>
     </message>
 </context>
 <context>
+    <name>yeria::PrintDialog</name>
+    <message>
+        <source>Print</source>
+        <translation>Печать</translation>
+    </message>
+    <message>
+        <source>Which pages to print?</source>
+        <translation>Какие страницы печатать?</translation>
+    </message>
+    <message>
+        <source>P&amp;rinter:</source>
+        <translation>&amp;Принтер:</translation>
+    </message>
+    <message>
+        <source>&amp;Copies:</source>
+        <translation>&amp;Копии:</translation>
+    </message>
+    <message>
+        <source>Set after set (1, 2, 3, 1, 2, 3)</source>
+        <translation>Комплект за комплектом (1, 2, 3, 1, 2, 3)</translation>
+    </message>
+    <message>
+        <source>&amp;Sides of the paper:</source>
+        <translation>&amp;Стороны листа:</translation>
+    </message>
+    <message>
+        <source>&amp;Paper:</source>
+        <translation>&amp;Бумага:</translation>
+    </message>
+    <message>
+        <source>Fit to the paper</source>
+        <translation>По размеру бумаги</translation>
+    </message>
+    <message>
+        <source>Original size</source>
+        <translation>Исходный размер</translation>
+    </message>
+    <message>
+        <source>Si&amp;ze:</source>
+        <translation>&amp;Размер:</translation>
+    </message>
+    <message>
+        <source>&amp;Black and white</source>
+        <translation>&amp;Чёрно-белая</translation>
+    </message>
+    <message>
+        <source>The page as it will be printed</source>
+        <translation>Страница, как она будет напечатана</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>Предыдущая страница</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>Следующая страница</translation>
+    </message>
+    <message>
+        <source>More settings of the printer...</source>
+        <translation>Другие настройки принтера...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>One side</source>
+        <translation>Одна сторона</translation>
+    </message>
+    <message>
+        <source>Both sides, turned like a book</source>
+        <translation>Обе стороны, как книга</translation>
+    </message>
+    <message>
+        <source>Both sides, turned upwards</source>
+        <translation>Обе стороны, переворот вверх</translation>
+    </message>
+    <message>
+        <source>There is no printer on this computer.</source>
+        <translation>На этом компьютере нет принтера.</translation>
+    </message>
+    <message>
+        <source>Write the numbers of the pages, for example: 23 or 5-8 or 1, 3, 7 (from 1 to %1).</source>
+        <translation>Напишите номера страниц, например: 23 или 5-8 или 1, 3, 7 (от 1 до %1).</translation>
+    </message>
+    <message>
+        <source>Only page %1 will be printed.</source>
+        <translation>Будет напечатана только страница %1.</translation>
+    </message>
+    <message>
+        <source>The whole document will be printed: %1 pages.</source>
+        <translation>Будет напечатан весь документ, страниц: %1.</translation>
+    </message>
+    <message>
+        <source>%1 pages will be printed: %2.</source>
+        <translation>Будет напечатано страниц: %1 (%2).</translation>
+    </message>
+    <message>
+        <source>In %1 copies.</source>
+        <translation>Копий: %1.</translation>
+    </message>
+    <message>
+        <source>Page %1</source>
+        <translation>Страница %1</translation>
+    </message>
+</context>
+<context>
     <name>yeria::PropertiesDialog</name>
     <message>
         <source>Document properties</source>
@@ -8309,6 +8416,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>Yeria внутри Word</translation>
+    </message>
+    <message>
+        <source>Printing only the pages you want</source>
+        <translation>Печать только нужных страниц</translation>
+    </message>
+    <message>
+        <source>A new print window: all the pages, only the page that is open, or the numbers that you write. It says how many pages will be printed, and shows them.</source>
+        <translation>Новое окно печати: все страницы, только открытая или номера, которые вы напишете. Оно сообщает, сколько страниц будет напечатано, и показывает их.</translation>
     </message>
     <message>
         <source>Word files open without Word</source>

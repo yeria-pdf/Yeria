@@ -27,6 +27,7 @@
 #include "ui/ReaderView.h"
 #include "ui/CommentsPanel.h"
 #include "ui/Panels.h"
+#include "ui/PrintDialog.h"
 #include "ui/SignDialog.h"
 #include "ui/StampDialog.h"
 
@@ -954,35 +955,50 @@ void DocumentTab::findPrev() {
 // ------------------------------------------------------------------ print / export
 void DocumentTab::print(const QList<int>& pagesIn) {
     if (!checkPermission(kPermPrint, tr("print"))) return;
+    PrintDialog ask(m_doc.get(), m_view->currentPage(), pagesIn, this);
+    if (ask.exec() != QDialog::Accepted) return;
+    QList<int> pages = ask.pages();
+    if (pages.isEmpty()) return;
     QPrinter printer(QPrinter::HighResolution);
+    ask.setUp(&printer);
     printer.setDocName(m_doc->displayName());
-    printer.setFromTo(1, m_doc->pageCount());
-    QPrintDialog dlg(&printer, this);
-    dlg.setOption(QAbstractPrintDialog::PrintCurrentPage, true);
-    dlg.setOption(QAbstractPrintDialog::PrintSelection, false);
-    if (!pagesIn.isEmpty()) {  // the pages chosen in the thumbnails, exactly (2 and 5, not 2 to 5)
-        printer.setPrintRange(QPrinter::PageRange);
-        QPageRanges chosen;
-        for (int p : pagesIn) chosen.addPage(p + 1);
-        printer.setPageRanges(chosen);
+    if (const QString to = qEnvironmentVariable("YERIA_TEST_PRINT_TO"); !to.isEmpty()) printer.setOutputFormat(QPrinter::PdfFormat), printer.setOutputFileName(to);
+    if (ask.windowsToo()) {  // the window of Windows, for what only this printer has (a tray, a stapler), with the same pages
+        printer.setFromTo(1, m_doc->pageCount());
+        QPrintDialog dlg(&printer, this);
+        dlg.setOption(QAbstractPrintDialog::PrintCurrentPage, true);
+        dlg.setOption(QAbstractPrintDialog::PrintSelection, false);
+        const bool all = pages.size() == m_doc->pageCount();
+        if (!all) {
+            printer.setPrintRange(QPrinter::PageRange);
+            QPageRanges chosen;
+            for (int p : std::as_const(pages)) chosen.addPage(p + 1);
+            printer.setPageRanges(chosen);
+        }
+        if (dlg.exec() != QDialog::Accepted) return;
+        if (printer.printRange() == QPrinter::CurrentPage) pages = {m_view->currentPage()};
+        else if (printer.printRange() == QPrinter::PageRange) {
+            // "1,3,5-7" in that window: only those pages (not everything from 1 to 7)
+            QList<int> there;
+            const QList<QPageRanges::Range> ranges = printer.pageRanges().toRangeList();
+            if (ranges.isEmpty())
+                for (int i = printer.fromPage(); i <= printer.toPage(); ++i) there << i - 1;
+            for (const QPageRanges::Range& r : ranges)
+                for (int i = r.from; i <= r.to; ++i)
+                    if (i >= 1 && i <= m_doc->pageCount()) there << i - 1;
+            if (!there.isEmpty()) pages = there;
+        }
     }
-    if (dlg.exec() != QDialog::Accepted) return;
-    QList<int> pages;
-    switch (printer.printRange()) {
-    case QPrinter::PageRange: {
-        // "1,3,5-7" in the print window: only those pages (not everything from 1 to 7)
-        const QList<QPageRanges::Range> ranges = printer.pageRanges().toRangeList();
-        if (ranges.isEmpty())
-            for (int i = printer.fromPage(); i <= printer.toPage(); ++i) pages << i - 1;
-        for (const QPageRanges::Range& r : ranges)
-            for (int i = r.from; i <= r.to; ++i)
-                if (i >= 1 && i <= m_doc->pageCount()) pages << i - 1;
-        break;
-    }
-    case QPrinter::CurrentPage: pages << m_view->currentPage(); break;
-    default:
-        for (int i = 0; i < m_doc->pageCount(); ++i) pages << i;
-        break;
+    // a printer that cannot make copies by itself gets the pages again
+    const int copies = printer.supportsMultipleCopies() || printer.outputFormat() == QPrinter::PdfFormat ? 1 : printer.copyCount();
+    if (copies > 1) {
+        const QList<int> once = pages;
+        pages.clear();
+        if (printer.collateCopies())
+            for (int k = 0; k < copies; ++k) pages += once;
+        else
+            for (int p : once) pages += QList<int>(copies, p);
+        printer.setCopyCount(1);
     }
     const int dpi = std::min(300, printer.resolution());
     QPainter p;
@@ -1005,10 +1021,16 @@ void DocumentTab::print(const QList<int>& pagesIn) {
         QSizeF ps = m_doc->pageSize(pages[i]);
         bool rotate = (ps.width() > ps.height()) != (area.width() > area.height());
         QSizeF fitted = (rotate ? ps.transposed() : ps).scaled(area.size(), Qt::KeepAspectRatio);
+        QPointF middle = area.center();
+        if (ask.original()) {  // a point is a point, in the middle of the sheet
+            fitted = (rotate ? ps.transposed() : ps) * (printer.resolution() / 72.0);
+            middle = printer.pageLayout().fullRectPixels(printer.resolution()).center() - printer.pageLayout().paintRectPixels(printer.resolution()).topLeft();
+        }
         double scaleToPrinter = fitted.width() / (rotate ? ps.height() : ps.width());
         QImage img = m_doc->render(pages[i], std::min(dpi / 72.0, scaleToPrinter), true);
+        if (ask.gray()) img = img.convertToFormat(QImage::Format_Grayscale8);
         p.save();
-        QRectF target(area.center() - QPointF(fitted.width() / 2, fitted.height() / 2), fitted);
+        QRectF target(middle - QPointF(fitted.width() / 2, fitted.height() / 2), fitted);
         if (rotate) {
             p.translate(target.center());
             p.rotate(90);

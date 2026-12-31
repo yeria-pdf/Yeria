@@ -6821,6 +6821,113 @@ Open it in your browser?</source>
     </message>
 </context>
 <context>
+    <name>yeria::PrintDialog</name>
+    <message>
+        <source>Print</source>
+        <translation>הדפסה</translation>
+    </message>
+    <message>
+        <source>Which pages to print?</source>
+        <translation>אילו דפים להדפיס?</translation>
+    </message>
+    <message>
+        <source>P&amp;rinter:</source>
+        <translation>&amp;מדפסת:</translation>
+    </message>
+    <message>
+        <source>&amp;Copies:</source>
+        <translation>&amp;עותקים:</translation>
+    </message>
+    <message>
+        <source>Set after set (1, 2, 3, 1, 2, 3)</source>
+        <translation>סט אחרי סט (1, 2, 3, 1, 2, 3)</translation>
+    </message>
+    <message>
+        <source>&amp;Sides of the paper:</source>
+        <translation>&amp;צדדים של הנייר:</translation>
+    </message>
+    <message>
+        <source>&amp;Paper:</source>
+        <translation>&amp;נייר:</translation>
+    </message>
+    <message>
+        <source>Fit to the paper</source>
+        <translation>התאמה לנייר</translation>
+    </message>
+    <message>
+        <source>Original size</source>
+        <translation>גודל מקורי</translation>
+    </message>
+    <message>
+        <source>Si&amp;ze:</source>
+        <translation>&amp;גודל:</translation>
+    </message>
+    <message>
+        <source>&amp;Black and white</source>
+        <translation>&amp;שחור-לבן</translation>
+    </message>
+    <message>
+        <source>The page as it will be printed</source>
+        <translation>הדף כמו שהוא יודפס</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>הדף הקודם</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>הדף הבא</translation>
+    </message>
+    <message>
+        <source>More settings of the printer...</source>
+        <translation>עוד הגדרות של המדפסת...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ביטול</translation>
+    </message>
+    <message>
+        <source>One side</source>
+        <translation>צד אחד</translation>
+    </message>
+    <message>
+        <source>Both sides, turned like a book</source>
+        <translation>שני הצדדים, נפתח כמו ספר</translation>
+    </message>
+    <message>
+        <source>Both sides, turned upwards</source>
+        <translation>שני הצדדים, מתהפך כלפי מעלה</translation>
+    </message>
+    <message>
+        <source>There is no printer on this computer.</source>
+        <translation>אין מדפסת במחשב הזה.</translation>
+    </message>
+    <message>
+        <source>Write the numbers of the pages, for example: 23 or 5-8 or 1, 3, 7 (from 1 to %1).</source>
+        <translation>כתבו את מספרי הדפים, למשל: 23 או 5-8 או 1, 3, 7 (מ-1 עד %1).</translation>
+    </message>
+    <message>
+        <source>Only page %1 will be printed.</source>
+        <translation>יודפס רק דף %1.</translation>
+    </message>
+    <message>
+        <source>The whole document will be printed: %1 pages.</source>
+        <translation>כל המסמך יודפס: %1 דפים.</translation>
+    </message>
+    <message>
+        <source>%1 pages will be printed: %2.</source>
+        <translation>יודפסו %1 דפים: %2.</translation>
+    </message>
+    <message>
+        <source>In %1 copies.</source>
+        <translation>ב-%1 עותקים.</translation>
+    </message>
+    <message>
+        <source>Page %1</source>
+        <translation>עמוד %1</translation>
+    </message>
+</context>
+<context>
     <name>yeria::PropertiesDialog</name>
     <message>
         <source>Document properties</source>
@@ -8260,6 +8367,14 @@ Open them now? After checking them, save them as usual.</source>
     <message>
         <source>Yeria inside Word</source>
         <translation>יריעה בתוך וורד</translation>
+    </message>
+    <message>
+        <source>Printing only the pages you want</source>
+        <translation>מדפיסים רק את הדפים שרוצים</translation>
+    </message>
+    <message>
+        <source>A new print window: all the pages, only the page that is open, or the numbers that you write. It says how many pages will be printed, and shows them.</source>
+        <translation>חלון הדפסה חדש: כל הדפים, רק הדף הפתוח, או המספרים שכותבים. כתוב בו כמה דפים יודפסו, ורואים אותם מראש.</translation>
     </message>
     <message>
         <source>Word files open without Word</source>

@@ -73,6 +73,18 @@ A scan is a picture, so nothing in it can be found or copied. {tools.ocr} reads 
 
 A scanned document needs its text recognized first: {tools.ocr}.
 
+## Printing
+
+1. {file.print}, or the printer on the toolbar.
+2. Choose which pages: "All pages", "Current page" (only the one that is open now), or "Pages" and write their numbers.
+3. Press "Print".
+
+- **One page:** go to it, open the print window and choose "Current page".
+- **Some pages:** write for example 5-8, or 1, 3, 7.
+- Under the choice it says how many pages will be printed, and beside it you see them.
+- **From the side bar:** mark pages in the small pictures, press the right button of the mouse and choose "Print pages".
+- **A paper tray, staples and other things of your printer:** "More settings of the printer".
+
 ## Pages: order, joining and splitting
 
 - **To change the order:** drag the small pictures of the pages in the side bar ({view.sidebar}).
@@ -124,6 +136,10 @@ They can be changed: {edit.shortcuts}.
 - **Delete:** deletes what is selected
 
 ## Questions and answers
+
+### How do I print only one page of a long document?
+
+Go to the page, open the print window ({file.print}) and choose "Current page". Or choose "Pages" and write its number.
 
 ### Is Yeria really free?
 

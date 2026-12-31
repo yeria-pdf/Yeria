@@ -87,6 +87,15 @@ PageSelector::PageSelector(int count, int current, QWidget* parent, bool default
     lay->addWidget(m_edit, 2, 1);
     (defaultAll ? m_all : m_current_)->setChecked(true);
     connect(m_edit, &QLineEdit::textEdited, this, [this] { m_range->setChecked(true); });
+    m_edit->setAccessibleName(tr("Pages:"));
+    for (QRadioButton* b : {m_all, m_current_, m_range})
+        connect(b, &QRadioButton::toggled, this, [this](bool on) {
+            if (on) emit changed();
+        });
+    connect(m_edit, &QLineEdit::textChanged, this, &PageSelector::changed);
+    // ("Pages:" was clicked: the numbers are written now. Not when it is only passed with the arrows)
+    connect(m_range, &QRadioButton::clicked, this, [this] { m_edit->setFocus(); });
+    setFocusProxy(defaultAll ? m_all : m_current_);
 }
 
 void PageSelector::setRange(const QString& r) {
@@ -98,6 +107,10 @@ QList<int> PageSelector::pages(bool* ok) const {
     if (ok) *ok = true;
     if (m_all->isChecked()) return tools::parsePageRange("all", m_count);
     if (m_current_->isChecked()) return {m_current};
+    if (m_edit->text().trimmed().isEmpty()) {  // (nothing was written yet: not "all of them")
+        if (ok) *ok = false;
+        return {};
+    }
     return tools::parsePageRange(m_edit->text(), m_count, ok);
 }
 

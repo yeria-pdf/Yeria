@@ -33,6 +33,8 @@ public:
     PageSelector(int pageCount, int currentPage, QWidget* parent = nullptr, bool defaultAll = true);
     QList<int> pages(bool* ok = nullptr) const;  // 0-based
     void setRange(const QString& r);
+signals:
+    void changed();
 private:
     int m_count, m_current;
     QRadioButton *m_all, *m_current_, *m_range;
